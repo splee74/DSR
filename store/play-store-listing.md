@@ -94,7 +94,7 @@ DSR계산기는 주택담보대출과 전세자금대출 상담을 위해 만든
 ## 앱 파일 (저장소 밖: C:\dev\dsr-android — 서명 키 때문에 공개 저장소에 올리지 않음)
 | 항목 | 내용 |
 |---|---|
-| 업로드할 파일 | C:devdsr-androidpp-release-bundle.aab (버전 1.0.0, 코드 1) |
+| 업로드할 파일 | C:\dev\dsr-android\app-release-bundle.aab (버전 1.0.0, 코드 1) |
 | 서명 키 | signing.keystore + signing-key-info.txt (비밀번호) — 꼭 따로 백업 |
 | 사이트 연결 파일 | https://dsr1.co.kr/.well-known/assetlinks.json |
 | ※ 등록 후 할 일 | Play Console → 앱 무결성 → 앱 서명 키 SHA-256 을 assetlinks.json 에 추가 (안 하면 앱 위에 주소창이 보임) |
