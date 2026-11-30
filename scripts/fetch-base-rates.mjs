@@ -6,7 +6,7 @@
 // GitHub Actions에서 실행:  node fetch-base-rates.mjs cofix | short | bond | all(직접 실행)
 //  · short : 매주 수요일 15:01 단기 COFIX 조회 (bond 실행 때도 함께 확인해 공휴일로 밀린 공시를 채움)
 //  · cofix : 매월 15~21일 15:01 실행되지만, 실제 조회는 "15일 이후 첫 영업일" 하루만
-//  · bond  : 하루 4번(평일 19:05·23:05, 화~토 09:05·11:05) 조회, 빠진 평일 자동 채움
+//  · bond  : 하루 4번(평일 19:05·23:05, 월~토 09:05·11:05) 조회, 빠진 평일 자동 채움
 //  · fill 2026-10-30 : 빠진 날 하루만 다시 조회 (.github/bond-fill-date 파일을 바꿔 올리면 자동 실행)
 // 실패한 값은 이전 값을 유지.
 import fs from 'node:fs';
@@ -20,6 +20,21 @@ const ymd = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getU
 const UA = { 'User-Agent': 'Mozilla/5.0 (DSR calculator; dsr1.co.kr)' };
 const KEEP_DAYS = 200;   // 이력 보관 기간 (화면은 최근 6개월 표시)
 const MODE = process.argv[2] || 'all';
+
+/* ── 접속 재시도: GitHub 서버(해외)에서 KOFIA·은행연합회 접속이 가끔 끊김("fetch failed") → 최대 5번, 간격을 늘려 다시 시도 ── */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function fetch(url, opt = {}) {
+  let last;
+  for (let i = 0; i < 5; i++) {
+    if (i) { console.error(`  ↻ 다시 시도 ${i}/4 (${last.message})`); await wait([0, 5, 15, 30, 60][i] * 1000); }
+    try {
+      const r = await globalThis.fetch(url, { ...opt, signal: AbortSignal.timeout(30000) });
+      if (r.status < 500) return r;
+      last = new Error('HTTP ' + r.status);
+    } catch (e) { last = new Error(e.message + (e.cause ? ' — ' + (e.cause.code || e.cause.message) : '')); }
+  }
+  throw last;
+}
 
 /* ── 영업일 판단: 주말 + 15~21일에 걸리는 공휴일(대체공휴일 포함). 해마다 추가 필요 ── */
 const HOLIDAYS_15_21 = [
