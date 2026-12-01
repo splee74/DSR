@@ -1,10 +1,10 @@
 {
- "updated": "2026-11-30T01:23:58.456Z",
+ "updated": "2026-12-01T06:56:47.105Z",
  "data": {
   "mort": {
    "variable": {
     "sample": false,
-    "asof": "2026-11-30",
+    "asof": "2026-12-01",
     "banks": {
      "kb": {
       "rate": 5.03,
@@ -13,19 +13,19 @@
       "term": 6
      },
      "woori": {
-      "rate": 4.72,
+      "rate": 4.81,
       "fee": 0.73,
       "idx": "cofixNewBal",
       "term": 12
      },
      "shinhan": {
-      "rate": 4.95,
+      "rate": 4.9,
       "fee": 0.69,
       "idx": "bond",
       "term": 6
      },
      "hana": {
-      "rate": 5.51,
+      "rate": 5.49,
       "fee": 0.78,
       "idx": "cofixNewBal",
       "term": 6
@@ -83,30 +83,30 @@
    },
    "periodic": {
     "sample": false,
-    "asof": "2026-11-30",
+    "asof": "2026-12-01",
     "banks": {
      "kb": {
       "rate": 5.06,
       "fee": 0.75
      },
      "woori": {
-      "rate": 5.21,
+      "rate": 5.33,
       "fee": 0.93
      },
      "shinhan": {
-      "rate": 4.73,
+      "rate": 4.76,
       "fee": 0.69
      },
      "hana": {
-      "rate": 4.87,
+      "rate": 4.86,
       "fee": 0.78
      },
      "ibk": {
-      "rate": 5.16,
+      "rate": 5.15,
       "fee": 0.61
      },
      "nh": {
-      "rate": 5.01,
+      "rate": 5.02,
       "fee": 0.93
      },
      "xmvrp9uh3": {
