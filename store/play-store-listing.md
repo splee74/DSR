@@ -69,7 +69,7 @@ DSR계산기는 주택담보대출과 전세자금대출 상담을 위해 만든
 |---|---|
 | 앱 아이콘 512×512 | app-icon-512.png |
 | 그래픽 이미지 1024×500 | feature-graphic-1024x500.png |
-| 휴대전화 스크린샷 (이 순서로 올리기) | 1 screenshot-phone-1-start.png (시작 화면) · 2 screenshot-phone-b.png (주담대 보고서) · 3 screenshot-phone-3-bank.png (은행금리비교) · 4 screenshot-phone-c.png (전세대출 보고서) · 5 screenshot-phone-5-calc.png (계산기 모음) · 6 screenshot-phone-a.png (입력 화면) |
+| 휴대전화 스크린샷 8장 (phone 폴더, 이 순서로 올리기 · 1080×2117) | 01-start (시작 화면) · 02-dsr-input (DSR 입력) · 03-dsr-report (상담 결과 보고서) · 04-bank-rates (은행 금리 비교표) · 05-bank-base (기준금리) · 06-scan (SCAN) · 07-loan-interest (대출이자 계산기) · 08-acqtax (취득세 계산기) — 바꿔 넣을 후보는 phone/extra |
 | 태블릿 스크린샷 (선택) | screenshot-wide.png |
 
 ## 앱 콘텐츠 설문 답변 참고
