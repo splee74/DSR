@@ -1,10 +1,13 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "kr.co.dsr1.app",
       "sha256_cert_fingerprints": [
+        "D8:B3:2D:0A:BC:C2:BF:39:53:3E:6B:20:A1:82:10:4C:1B:2E:93:11:8D:01:74:37:C8:A0:7B:FF:33:DC:4F:01",
         "61:0F:FE:11:01:37:9B:00:F8:F7:0A:04:04:0E:12:9E:1B:6D:35:7E:66:3C:45:B2:94:B8:64:D4:F5:2D:7A:BF"
       ]
     }
