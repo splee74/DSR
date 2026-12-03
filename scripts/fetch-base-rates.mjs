@@ -105,8 +105,10 @@ async function bondDay(day) {
   if (!r.ok) throw new Error('KOFIA HTTP ' + r.status);
   const xml = await r.text();
   const g = (row, tag) => ((row.match(new RegExp(`<${tag}>([^<]*)</${tag}>`)) || [])[1] || '').trim();
+  // 휴일은 "<dbio_total_count_>0" 으로 옴. 빈 응답(차단·User-Agent 없음 등)을 휴일로 착각하면 그날이 영영 비므로 오류로 처리
+  if (/<dbio_total_count_>\s*0\s*</.test(xml)) return null;
   const row = xml.split('<BISBndSrtPrcDayDTO>').slice(1).find(x => g(x, 'largeCategoryMrk').startsWith('금융채 I') && g(x, 'typeNmMrk') === '무보증' && g(x, 'creditRnkMrk') === 'AAA');
-  if (!row) return null;
+  if (!row) throw new Error(`${day} KOFIA 응답에 금융채 자료가 없음 (빈 응답 ${xml.length}자) — 다음 실행 때 다시 조회`);
   // 만기 열 순서: 3월·6월·9월·1년·1년6월·2년·2년6월·3년·4년·5년·7년·10년…
   const at = k => { const x = parseFloat(g(row, k)); return x > 0.3 && x < 15 ? x : undefined; };
   const v = { bond3: at('val1'), bond6: at('val2'), bond12: at('val4'), bond24: at('val6'), bond5: at('val10') };
