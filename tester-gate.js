@@ -30,14 +30,15 @@
   const css = `
 #tgate{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#f4f6fa;color:#1b2333;font-family:inherit;overflow:auto}
 #tgate::backdrop{background:#f4f6fa}
-#tgate .tg-in{max-width:440px;margin:0 auto;padding:28px 20px 32px}
+#tgate .tg-in{outline:none;max-width:440px;margin:0 auto;padding:28px 20px 32px}
 #tgate h2{margin:0 0 10px;font-size:21px;font-weight:800;line-height:1.35;word-break:keep-all}
 #tgate .tg-lead{margin:0 0 18px;font-size:14.5px;line-height:1.6;color:#4a5468;word-break:keep-all}
 #tgate a.tg-step{display:grid;grid-template-columns:34px 1fr auto;gap:2px 12px;align-items:center;padding:14px 16px;margin-bottom:10px;background:#fff;border:1.5px solid #dfe4ee;border-radius:12px;color:inherit;text-decoration:none}
-#tgate .tg-n{grid-row:1/3;width:34px;height:34px;border-radius:50%;background:#2f6fde;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+#tgate .tg-n{font-style:normal;grid-row:1/3;width:34px;height:34px;border-radius:50%;background:#2f6fde;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
 #tgate .tg-step b.tg-t{font-size:16px;font-weight:800}
 #tgate .tg-step span{grid-column:2;font-size:13px;color:#6b7488}
-#tgate .tg-go{grid-row:1/3;grid-column:3;font-size:13px;font-weight:700;color:#2f6fde}
+#tgate .tg-go{font-style:normal;grid-row:1/3;grid-column:3;font-size:13px;font-weight:700;color:#2f6fde}
+#tgate :focus:not(:focus-visible){outline:none}
 #tgate a.tg-step.ok{border-color:#2fa36b;background:#f1fbf5}
 #tgate a.tg-step.ok .tg-n{background:#2fa36b}
 #tgate a.tg-step.ok .tg-go{color:#2fa36b}
@@ -49,7 +50,7 @@
   function open() {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const d = document.createElement('dialog'); d.id = 'tgate';
-    d.innerHTML = `<div class="tg-in">
+    d.innerHTML = `<div class="tg-in" tabindex="-1" autofocus>
   <h2>안드로이드 앱 출시를 위해<br>잠깐만 도와주세요 🙏</h2>
   <p class="tg-lead">DSR계산기가 구글 플레이 정식 출시를 앞두고 있어요. 출시하려면 테스터가 필요해서, 안드로이드 사용자분들께 테스트 참여를 부탁드리고 있어요. 1분이면 끝나고, 참여 후에는 지금처럼 그대로 쓰시면 됩니다.</p>
   ${STEPS.map(([k, t, s], i) => `<a class="tg-step" data-k="${k}" href="${LINKS[k]}" target="_blank" rel="noopener"><i class="tg-n">${i + 1}</i><b class="tg-t">${t}</b><span>${s}</span><em class="tg-go">열기 ›</em></a>`).join('')}
