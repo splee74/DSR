@@ -494,6 +494,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
   }, true);
 })();
 </script>
+<script src="app-bridge.js"></script>
 <script src="back.js"></script>
 <script src="tester-gate.js"></script>
 </head>
@@ -1147,7 +1148,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const APP_VERSION = 'v150';   // sw.js 의 VERSION 과 같이 올릴 것
+const APP_VERSION = 'v153';   // sw.js 의 VERSION 과 같이 올릴 것
 document.querySelectorAll('.app-ver').forEach(el => el.textContent = APP_VERSION);
 
 /* ---------- 규제 기본값 (⚙ 규제설정에서 수정 가능) ---------- */

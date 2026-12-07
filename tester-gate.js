@@ -1,7 +1,7 @@
 /* 비공개 테스트 테스터 모집 (안드로이드 웹 사용자만)
    - 안드로이드 휴대폰 브라우저로 들어오면: 테스터 참여(그룹 가입 → 테스트 참여 → 앱 설치)를 마쳐야 사용 가능
    - 아이폰·PC, 설치한 앱(TWA) 안, 관리자 기기에서는 안 뜸
-   - 앱으로 한 번이라도 열면 같은 휴대폰 크롬에도 기록이 남아(저장공간 공유) 브라우저에서도 다시 안 뜸
+   - (예전 TWA 앱 1.0.0 은 크롬과 저장공간을 같이 써서 브라우저에서도 안 떴음. 1.1.0 앱은 저장공간이 따로라 브라우저에서는 1~3번을 한 번 눌러야 사라짐)
    - 테스터 12명이 모이면 ON 을 false 로 바꾸면 끝 */
 (() => {
   const ON = true;
@@ -15,6 +15,8 @@
 
   // 설치한 앱(TWA)으로 열면 첫 화면의 referrer 가 android-app://패키지 → 기억해 둠
   if (document.referrer.indexOf('android-app://' + PKG) === 0) ls('dsrApp', '1');
+  // 앱 1.1.0 부터는 앱 안 화면(WebView)으로 열림 → 앱이 넣어 주는 DSRApp·UA 표시로 확인 (앱 안에서는 절대 안 뜸)
+  if (window.DSRApp || /DSR1App\//.test(navigator.userAgent)) { ls('dsrApp', '1'); return; }
 
   if (!ON) return;
   if (!/Android/i.test(navigator.userAgent)) return;   // 아이폰·PC 는 그대로 사용
