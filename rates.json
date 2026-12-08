@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-08T01:06:54.847Z",
+ "updated": "2026-12-08T16:21:47.520Z",
  "data": {
   "mort": {
    "variable": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 5.03,
@@ -84,7 +84,7 @@
    },
    "periodic": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 5.22,
@@ -120,7 +120,7 @@
   "jeonse": {
    "hfVar": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 4.69,
@@ -164,7 +164,7 @@
    },
    "hfFix": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 4.95,
@@ -192,7 +192,7 @@
    },
    "hugVar": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 4.86,
@@ -238,7 +238,7 @@
    },
    "hugFix": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 5.01,
@@ -265,7 +265,7 @@
    },
    "sgiVar": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 4.69,
@@ -292,7 +292,7 @@
       "term": 6
      },
      "ibk": {
-      "rate": 4.673,
+      "rate": 4.73,
       "fee": 0.57,
       "idx": "cofixNewBal",
       "term": 3
@@ -311,7 +311,7 @@
    },
    "sgiFix": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 5.31,
