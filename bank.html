@@ -538,6 +538,9 @@ body{padding-bottom:72px}
           ③ 앱에서 [+] → <b>Scripting Shortcut</b> → 이름 "금융채 금리" → Scripting 칸에 붙여넣기 → 저장 → 홈 화면에 추가</p>
         <button type="button" class="btn" id="admBond" style="margin-top:8px;width:100%">휴대폰 예비 버튼 스크립트 복사</button>
         <textarea id="admBondTxt" hidden readonly style="width:100%;height:90px;margin-top:8px;font-size:11px"></textarea>
+        <p class="note-s" style="margin-top:14px"><b>👁 주택담보대출 표시 유형</b> (모든 방문자에게 적용)<br>체크를 끈 유형은 금리표·월 상환액 비교에서 숨겨집니다. 금리 입력 화면에는 그대로 있습니다.</p>
+        <div id="admOff" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:14px;font-weight:700"></div>
+        <button type="button" class="btn" id="admOffSave" style="margin-top:8px;width:100%">표시 유형 저장</button>
         <p class="note-s" style="margin-top:14px"><b>📱 은행 대출금리 가져오기 버튼</b> (안드로이드 · 누를 때만)<br>
           findsr.kr 금리표에서 6대 은행 주담대·전세 금리를 읽어 저장합니다 (09시 이후).
           위와 같은 방법으로 Scripting Shortcut 을 하나 더 만들고 이름을 "은행 금리"로 하세요.</p>
@@ -692,7 +695,7 @@ function merge(src) {
 const prefsOf = (prod, id, v) => PREFS[prod] && PREFS[prod][id] !== undefined ? PREFS[prod][id] : (PREFS[prod] && Object.keys(PREFS[prod]).length ? [] : ((v && v.prefs) || []));
 const bankV = (prod, t, id) => { const v = DATA[prod][t].banks[id] || {}; return { ...v, prefs: prefsOf(prod, id, v), pmax: pmaxOf(prod, t, id) }; };
 const readLocal = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-function saveLocal(data) { try { localStorage.setItem(LKEY, JSON.stringify({ data, prefs: PREFS, prefMax: PMAX, banks: XBANKS, savedAt: new Date().toISOString() })); } catch (e) {} }
+function saveLocal(data) { try { localStorage.setItem(LKEY, JSON.stringify({ data, prefs: PREFS, prefMax: PMAX, banks: XBANKS, hidden: OFF, savedAt: new Date().toISOString() })); } catch (e) {} }
 const realData = () => { const out = {}; for (const p in DATA) { out[p] = {}; for (const t in DATA[p]) if (!DATA[p][t].sample) out[p][t] = DATA[p][t]; } return out; };
 // 예전 버전(bankRates.v1~v5)에 이 기기에 저장된 금리·우대금리를 새 구조로 옮김
 function migrateOld() {
@@ -725,18 +728,18 @@ let toastLater = '';
 async function load() {
   if (ONLINE) {
     try { const r = await fetch('base-rates.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { BASE = { ...BASE, ...(await r.json()) }; roundBonds(); } } catch (e) {}
-    try { const r = await fetch(FILE + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const j = await r.json(); setBanks(j.banks); merge(j.data); if (j.prefs) PREFS = { mort: {}, jeonse: {}, ...j.prefs }; if (j.prefMax) PMAX = normPmax(j.prefMax); } } catch (e) {}
+    try { const r = await fetch(FILE + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const j = await r.json(); setBanks(j.banks); merge(j.data); if (j.prefs) PREFS = { mort: {}, jeonse: {}, ...j.prefs }; if (j.prefMax) PMAX = normPmax(j.prefMax); OFF = normOff(j.hidden); } } catch (e) {}
   } else {
     let cur = readLocal(LKEY);
     if (!cur) { cur = migrateOld(); if (cur) { PREFS = { mort: {}, jeonse: {}, ...cur.prefs }; saveLocal(cur.data); toastLater = '예전에 입력한 금리·우대금리를 되살렸습니다.'; } }
-    if (cur) { setBanks(cur.banks); merge(cur.data); if (cur.prefs) PREFS = { mort: {}, jeonse: {}, ...cur.prefs }; if (cur.prefMax) PMAX = normPmax(cur.prefMax); }
+    if (cur) { setBanks(cur.banks); merge(cur.data); if (cur.prefs) PREFS = { mort: {}, jeonse: {}, ...cur.prefs }; if (cur.prefMax) PMAX = normPmax(cur.prefMax); OFF = normOff(cur.hidden); }
   }
   if (toastLater) setTimeout(() => toast(toastLater), 300);
   render();
 }
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
 // 이 화면에서 실제로 고친 것 — 저장할 때 이것만 사이트의 최신 내용 위에 얹음 (예전에 열어 둔 화면이 새 내용을 덮어쓰지 않도록)
-const TOUCH = { types: new Set(), prefs: new Set(), pmax: new Set(), banks: false };
+const TOUCH = { types: new Set(), prefs: new Set(), pmax: new Set(), banks: false, hidden: false };
 const sameSet = (cur, banks, asof) => cur && !cur.sample && JSON.stringify(cur.banks) === JSON.stringify(banks) && cur.asof === asof;
 const unb64 = s => decodeURIComponent(escape(atob(s.replace(/\s/g, ''))));
 async function publish() {
@@ -757,13 +760,14 @@ async function publish() {
   const prefMax = normPmax(remote.prefMax);
   TOUCH.pmax.forEach(k => { const [p, t, id] = k.split('.'); const x = pmaxOf(p, t, id); prefMax[p][t] = prefMax[p][t] || {}; if (has(x)) prefMax[p][t][id] = x; else delete prefMax[p][t][id]; });
   const banks = TOUCH.banks ? XBANKS : (remote.banks || []);
-  const body = JSON.stringify({ updated: new Date().toISOString(), data, prefs, prefMax, banks }, null, 1);
+  const hidden = normOff(TOUCH.hidden ? OFF : remote.hidden);
+  const body = JSON.stringify({ updated: new Date().toISOString(), data, prefs, prefMax, banks, hidden }, null, 1);
   const p = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify({ message: '은행 금리 업데이트', content: b64(body), sha }) });
   if (!p.ok) throw new Error(p.status === 409 ? '그사이 다른 곳에서 저장되었습니다. [저장]을 한 번 더 눌러 주세요.' : '저장 실패 (' + p.status + '). 관리자 토큰을 확인하세요.');
   // 저장한 최신 내용으로 이 화면도 맞춤
   for (const p2 in data) for (const t in data[p2]) if (DATA[p2] && DATA[p2][t]) DATA[p2][t] = data[p2][t];
-  PREFS = prefs; PMAX = prefMax; setBanks(banks);
-  TOUCH.types.clear(); TOUCH.prefs.clear(); TOUCH.pmax.clear(); TOUCH.banks = false;
+  PREFS = prefs; PMAX = prefMax; setBanks(banks); OFF = hidden;
+  TOUCH.types.clear(); TOUCH.prefs.clear(); TOUCH.pmax.clear(); TOUCH.banks = false; TOUCH.hidden = false;
   return '저장했습니다. 1~2분 뒤 모든 방문자에게 반영됩니다.';
 }
 const isAdmin = () => !ONLINE || !!token();
@@ -772,12 +776,16 @@ const isAdmin = () => !ONLINE || !!token();
 let curType = 'variable';
 // 한눈에 보기 표에서 숨긴 금리유형 (이 기기에 기억)
 // 주택담보대출: 유형 키 그대로 · 전세: 보증기관(j:HF·j:HUG·j:SGI) × 변동/고정(j:var·j:fix) 두 묶음으로 거름
+// 관리자가 모든 방문자에게 숨긴 금리유형 (rates.json 의 hidden, 예: { mort: ['mixed'] }) — 금리 입력 화면에는 그대로 보임
+let OFF = { mort: [], jeonse: [] };
+function normOff(x) { const o = { mort: [], jeonse: [] }; for (const p in o) o[p] = ((x && x[p]) || []).filter(t => KEYS[p].includes(t)); return o; }
+const shownKeys = prod => { const ks = keysFor(prod).filter(t => !OFF[prod].includes(t)); return ks.length ? ks : keysFor(prod); };
 const HKEY = 'bankHideTypes';
 const HIDE = new Set((() => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { return []; } })());
 const JTOG = [['j:HF', 'HF'], ['j:HUG', 'HUG'], ['j:SGI', 'SGI'], ['j:var', '변동'], ['j:fix', '고정']];
-const togsFor = prod => keysFor(prod).some(t => TYPE[t].grp) ? JTOG : keysFor(prod).map(t => [t, TSHORT[t] || TYPE[t].label]);
+const togsFor = prod => keysFor(prod).some(t => TYPE[t].grp) ? JTOG : shownKeys(prod).map(t => [t, TSHORT[t] || TYPE[t].label]);
 const tokOf = t => TYPE[t].grp ? ['j:' + TYPE[t].grp.replace('보증', ''), TYPE[t].fixed ? 'j:fix' : 'j:var'] : [t];
-const visKeys = prod => { const ks = keysFor(prod); const v = ks.filter(t => !tokOf(t).some(x => HIDE.has(x))); return v.length ? v : ks; };
+const visKeys = prod => { const ks = shownKeys(prod); const v = ks.filter(t => !tokOf(t).some(x => HIDE.has(x))); return v.length ? v : ks; };
 const prodNow = () => document.querySelector('input[name=prod]:checked').value;
 const prefChips = v => (v.prefs || []).length ? `<div class="prefs">${v.prefs.map(p => prefOn(p) ? `<span class="pchip${p.warn ? ' warn' : ''}">${esc(p.name)} <b>${has(p.rate) ? '−' + p.rate.toFixed(2) : ''}</b></span>` : `<span class="pchip off${p.warn ? ' warn' : ''}">${esc(p.name)} <b>${has(p.rate) ? '−' + p.rate.toFixed(2) : ''}</b></span>`).join('')}</div>` : '–';
 const chg3 = c => Math.abs(c) < 0.0005 ? '<span class="chg same">– 0.000</span>' : c < 0 ? `<span class="chg down">▼ ${Math.abs(c).toFixed(3)}</span>` : `<span class="chg up">▲ ${c.toFixed(3)}</span>`;
@@ -833,7 +841,7 @@ function renderPrefBoard() {
     const mine = PREFS[prod] && PREFS[prod][b.id] !== undefined;
     const ps = prefsOf(prod, b.id, DATA[prod][first].banks[b.id]);
     if (!mine && ps.length) anySample = true;
-    return `<div class="pb"><div class="pb-h"><span class="dot">${b.short}</span><b>${b.name}</b>${(() => { const xs = keysFor(prod).filter(t => has(pmaxOf(prod, t, b.id))); return xs.length ? `</div><div class="pb-max"><span>최대적용가능금리</span>${xs.map(t => `<em>${tShort(t)} <b>${pmaxOf(prod, t, b.id).toFixed(2)}%p</b></em>`).join('')}` : ''; })()}</div>
+    return `<div class="pb"><div class="pb-h"><span class="dot">${b.short}</span><b>${b.name}</b>${(() => { const xs = shownKeys(prod).filter(t => has(pmaxOf(prod, t, b.id))); return xs.length ? `</div><div class="pb-max"><span>최대적용가능금리</span>${xs.map(t => `<em>${tShort(t)} <b>${pmaxOf(prod, t, b.id).toFixed(2)}%p</b></em>`).join('')}` : ''; })()}</div>
       ${ps.length ? prefChips({ prefs: ps }) : '<span class="sub">입력된 우대금리 없음</span>'}</div>`;
   }).join('');
   $('#prefBoardSub').textContent = '우대 항목은 ' + (prod === 'mort' ? '변동 · 5년 고정혼합 · 5년 주기형 공통' : 'HF · HUG · SGI 변동·고정 공통') + ' · 최대적용가능금리는 유형별' + (anySample ? ' · 일부 예시' : '');
@@ -885,7 +893,7 @@ $('#typeSel').addEventListener('click', e => {
   if (HIDE.has(k)) HIDE.delete(k);
   else {
     HIDE.add(k);
-    if (!keysFor(prod).some(t => !tokOf(t).some(x => HIDE.has(x)))) { HIDE.delete(k); toast('금리유형은 하나 이상 보여야 합니다.'); return; }
+    if (!shownKeys(prod).some(t => !tokOf(t).some(x => HIDE.has(x)))) { HIDE.delete(k); toast('금리유형은 하나 이상 보여야 합니다.'); return; }
   }
   try { localStorage.setItem(HKEY, JSON.stringify([...HIDE])); } catch (err) {}
   render();
@@ -1186,8 +1194,18 @@ function openAdmin() {
   // 휴대폰 버튼 스크립트를 미리 받아 둠 (복사는 버튼을 누른 순간 바로 해야 휴대폰에서 막히지 않음)
   if (t) for (const k in PHONE) fetch(PHONE[k].file, { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject())
     .then(s => PHONE[k].text = s.replace("'__TOKEN__'", JSON.stringify(t))).catch(() => PHONE[k].text = '');
+  $('#admOff').innerHTML = keysFor('mort').map(t => `<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" data-off="${t}" ${OFF.mort.includes(t) ? '' : 'checked'} style="width:18px;height:18px"> ${TSHORT[t] || TYPE[t].label}</label>`).join('');
   $('#adm').showModal();
 }
+$('#admOffSave').onclick = async () => {
+  const off = $$('#admOff [data-off]').filter(x => !x.checked).map(x => x.dataset.off);
+  if (off.length >= keysFor('mort').length) { $('#admMsg').textContent = '유형은 하나 이상 보여야 합니다.'; return; }
+  const prev = OFF, btn = $('#admOffSave');
+  OFF = { ...OFF, mort: off }; TOUCH.hidden = true; btn.disabled = true; btn.textContent = '저장 중…';
+  try { const msg = await publish(); $('#adm').close(); render(); toast(msg); }
+  catch (err) { OFF = prev; TOUCH.hidden = false; $('#admMsg').textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = '표시 유형 저장'; }
+};
 const PHONE = { admBond: { file: 'scripts/phone-bond-update.js', text: '' }, admBank: { file: 'scripts/phone-bank-update.js', text: '' } };
 for (const k in PHONE) $('#' + k).onclick = async () => {
   const script = PHONE[k].text;
@@ -1220,7 +1238,7 @@ function toast(msg) {
 function fmt(el) { const raw = el.value.replace(/[^\d]/g, ''); el.value = raw ? Number(raw).toLocaleString('ko-KR') : ''; }
 document.addEventListener('change', e => {
   if (e.target.closest('dialog')) return;
-  if (e.target.name === 'prod') { if (!keysFor(e.target.value).includes(curType)) curType = keysFor(e.target.value)[0]; $('#yrs').value = e.target.value === 'jeonse' ? '2' : '30'; $('#way').value = e.target.value === 'jeonse' ? 'bullet' : 'equal'; }
+  if (e.target.name === 'prod') { if (!visKeys(e.target.value).includes(curType)) curType = visKeys(e.target.value)[0]; $('#yrs').value = e.target.value === 'jeonse' ? '2' : '30'; $('#way').value = e.target.value === 'jeonse' ? 'bullet' : 'equal'; }
   render();
 });
 $('#amt').addEventListener('input', e => { fmt(e.target); render(); });
