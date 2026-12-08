@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-03T05:27:13.406Z",
+ "updated": "2026-12-08T01:06:54.847Z",
  "data": {
   "mort": {
    "variable": {
     "sample": false,
-    "asof": "2026-12-03",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 5.03,
@@ -19,19 +19,19 @@
       "term": 12
      },
      "shinhan": {
-      "rate": 4.93,
+      "rate": 4.94,
       "fee": 0.69,
       "idx": "bond",
       "term": 6
      },
      "hana": {
-      "rate": 5.56,
+      "rate": 5.13,
       "fee": 0.78,
       "idx": "cofixNewBal",
       "term": 6
      },
      "ibk": {
-      "rate": 4.94,
+      "rate": 4.95,
       "fee": 0.61,
       "idx": "cofixNewBal",
       "term": 3
@@ -52,7 +52,7 @@
    },
    "mixed": {
     "sample": false,
-    "asof": "2026-11-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "fee": 0.75,
@@ -68,7 +68,8 @@
      },
      "hana": {
       "rate": 5.12,
-      "fee": 0.65
+      "fee": 0.65,
+      "stop": true
      },
      "ibk": {
       "fee": 0.74,
@@ -83,30 +84,30 @@
    },
    "periodic": {
     "sample": false,
-    "asof": "2026-12-03",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
-      "rate": 5.06,
+      "rate": 5.22,
       "fee": 0.75
      },
      "woori": {
-      "rate": 5.37,
+      "rate": 5.43,
       "fee": 0.93
      },
      "shinhan": {
-      "rate": 4.81,
+      "rate": 4.87,
       "fee": 0.69
      },
      "hana": {
-      "rate": 4.94,
+      "rate": 4.91,
       "fee": 0.78
      },
      "ibk": {
-      "rate": 5.23,
+      "rate": 5.18,
       "fee": 0.61
      },
      "nh": {
-      "rate": 4.87,
+      "rate": 4.96,
       "fee": 0.93
      },
      "xmvrp9uh3": {
@@ -119,7 +120,7 @@
   "jeonse": {
    "hfVar": {
     "sample": false,
-    "asof": "2026-12-03",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 4.69,
@@ -140,7 +141,7 @@
       "term": 6
      },
      "hana": {
-      "rate": 4.6,
+      "rate": 4.57,
       "fee": 0.59,
       "idx": "cofixNewBal",
       "term": 6
@@ -163,27 +164,27 @@
    },
    "hfFix": {
     "sample": false,
-    "asof": "2026-12-03",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
-      "rate": 4.84,
+      "rate": 4.95,
       "fee": 0.96
      },
      "woori": {
-      "rate": 5.47,
+      "rate": 5.51,
       "fee": 0.76
      },
      "shinhan": {
-      "rate": 4.62,
+      "rate": 4.67,
       "fee": 0.85
      },
      "hana": {
-      "rate": 4.88,
+      "rate": 4.86,
       "fee": 0.59
      },
      "ibk": {},
      "nh": {
-      "rate": 4.45,
+      "rate": 4.5,
       "fee": 0.93
      },
      "xmvrp9uh3": {}
@@ -191,10 +192,10 @@
    },
    "hugVar": {
     "sample": false,
-    "asof": "2026-12-03",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
-      "rate": 4.82,
+      "rate": 4.86,
       "fee": 0.54,
       "idx": "cofixNew",
       "term": 12
@@ -212,13 +213,13 @@
       "term": 6
      },
      "hana": {
-      "rate": 4.67,
+      "rate": 4.64,
       "fee": 0.59,
       "idx": "cofixNew",
       "term": 6
      },
      "ibk": {
-      "rate": 4.57,
+      "rate": 4.61,
       "fee": 0.57,
       "idx": "cofixNewBal",
       "term": 3
@@ -237,18 +238,18 @@
    },
    "hugFix": {
     "sample": false,
-    "asof": "2026-12-03",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
-      "rate": 4.9,
+      "rate": 5.01,
       "fee": 0.96
      },
      "woori": {
-      "rate": 5.57,
+      "rate": 5.61,
       "fee": 0.76
      },
      "shinhan": {
-      "rate": 4.61,
+      "rate": 4.56,
       "fee": 0.85
      },
      "hana": {
@@ -256,7 +257,7 @@
      },
      "ibk": {},
      "nh": {
-      "rate": 4.39,
+      "rate": 4.44,
       "fee": 0.93
      },
      "xmvrp9uh3": {}
@@ -264,7 +265,7 @@
    },
    "sgiVar": {
     "sample": false,
-    "asof": "2026-12-03",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 4.69,
@@ -285,13 +286,13 @@
       "term": 6
      },
      "hana": {
-      "rate": 4.82,
+      "rate": 4.79,
       "fee": 0.59,
       "idx": "cofixNew",
       "term": 6
      },
      "ibk": {
-      "rate": 4.69,
+      "rate": 4.673,
       "fee": 0.57,
       "idx": "cofixNewBal",
       "term": 3
@@ -310,27 +311,27 @@
    },
    "sgiFix": {
     "sample": false,
-    "asof": "2026-12-03",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
-      "rate": 5.2,
+      "rate": 5.31,
       "fee": 0.96
      },
      "woori": {
-      "rate": 5.48,
+      "rate": 5.52,
       "fee": 0.76
      },
      "shinhan": {
-      "rate": 4.62,
+      "rate": 4.67,
       "fee": 0.85
      },
      "hana": {
-      "rate": 5.15,
+      "rate": 5.13,
       "fee": 0.59
      },
      "ibk": {},
      "nh": {
-      "rate": 4.49,
+      "rate": 4.54,
       "fee": 0.93
      },
      "xmvrp9uh3": {}
@@ -588,6 +589,12 @@
     },
     {
      "name": "MCI,MCG 가입불가",
+     "on": false,
+     "warn": true
+    },
+    {
+     "name": "10년 주기형 출시",
+     "rate": 5.18,
      "on": false,
      "warn": true
     }
