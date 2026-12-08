@@ -27,6 +27,8 @@ const PAGES = [
 const pad = n => String(n).padStart(2, '0');
 const k = new Date(Date.now() + 9 * 3600 * 1000);   // 한국 시간
 const today = `${k.getUTCFullYear()}-${pad(k.getUTCMonth() + 1)}-${pad(k.getUTCDate())}`;
+// 자정~09시에는 사이트에 아직 전날 금리가 떠 있어 오늘 기준일로 잘못 저장될 수 있음 → 수집 안 함 (--force 로 무시)
+if (k.getUTCHours() < 9 && !process.argv.includes('--force')) { console.log('09시 전이라 수집 안 함 (사이트에 아직 전날 금리)'); process.exit(0); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const clean = s => s.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const num = s => { const v = parseFloat(String(s).replace(/[^\d.]/g, '')); return v > 0 && v < 20 ? Math.floor(v * 100 + 1e-6) / 100 : null; };
