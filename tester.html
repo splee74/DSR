@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#03c75a">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<title>DSR계산기 안드로이드 앱 테스터 참여</title>
+<style>
+:root{
+  --brand:#03c75a;--brand-dark:#02b351;--brand-ink:#008a3e;--brand-weak:#eafaf1;--brand-line:#b8ebcd;
+  --bg:#f5f6f7;--card:#fff;--line:#e3e5e8;--text:#1e1e23;--sub:#4e5258;--muted:#8b8f96;
+  --warnbg:#fff6e2;--warnink:#6a5310;--off:#c9ccd2;
+}
+@media (prefers-color-scheme:dark){:root{
+  --brand:#1ed36f;--brand-dark:#03c75a;--brand-ink:#4fe393;--brand-weak:#10301f;--brand-line:#1f5a39;
+  --bg:#141416;--card:#1d1e21;--line:#323338;--text:#ececee;--sub:#b9bbc2;--muted:#8a8d95;
+  --warnbg:#33280e;--warnink:#f0d08a;--off:#46474e;color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;letter-spacing:-.2px;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.wrap{max-width:460px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+
+/* 머리 */
+.head{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.head img{width:40px;height:40px;border-radius:10px}
+.head b{font-size:16px;font-weight:800}
+.head small{display:block;font-size:12.5px;color:var(--muted);font-weight:500}
+h1{margin:0 0 10px;font-size:24px;line-height:1.35;font-weight:800;letter-spacing:-.6px}
+h1 em{font-style:normal;color:var(--brand-ink)}
+.lead{margin:0 0 20px;color:var(--sub);font-size:15px}
+
+/* 진행 */
+.prog{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:13px;color:var(--muted);font-weight:700}
+.bar{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .35s ease}
+
+/* 단계 카드 */
+.step{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 16px 16px;margin-bottom:12px;transition:border-color .2s,background .2s}
+.step .top{display:flex;align-items:center;gap:12px}
+.num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.step h2{margin:0;font-size:17px;font-weight:800;letter-spacing:-.4px}
+.step p{margin:8px 0 12px 44px;font-size:13.5px;color:var(--sub)}
+.step p b{color:var(--text)}
+.go{display:flex;align-items:center;justify-content:center;gap:6px;margin-left:44px;padding:12px 14px;border-radius:12px;background:var(--brand);color:#fff;text-decoration:none;font-weight:800;font-size:15px}
+.go:active{background:var(--brand-dark)}
+.step.lock{opacity:.55}
+.step.lock .num{background:var(--off)}
+.step.lock .go{background:var(--off);pointer-events:none}
+.step.ok{border-color:var(--brand-line);background:var(--brand-weak)}
+.step.ok .num{font-size:0}
+.step.ok .num::after{content:"✓";font-size:16px}
+.wait{margin:10px 0 0 44px;padding:10px 12px;border-radius:10px;background:var(--warnbg);color:var(--warnink);font-size:13px;line-height:1.6}
+.wait b{font-weight:800}
+.step.ok .go{background:transparent;color:var(--brand-ink);border:1.5px solid var(--brand-line);font-weight:700}
+
+/* 안내 */
+.note{margin:16px 0 18px;padding:13px 15px;border-radius:12px;background:var(--warnbg);color:var(--warnink);font-size:13.5px;line-height:1.65}
+.note b{font-weight:800}
+
+/* 완료 버튼 */
+.done{display:block;width:100%;padding:16px;border:0;border-radius:14px;background:var(--brand);color:#fff;font:inherit;font-size:16.5px;font-weight:800;cursor:pointer}
+.done:disabled{background:var(--off);color:#fff;cursor:default}
+.done-msg{display:none;margin:0 0 12px;padding:16px;border-radius:14px;background:var(--brand-weak);border:1.5px solid var(--brand-line);text-align:center}
+.done-msg b{display:block;font-size:17px;margin-bottom:2px}
+.done-msg span{font-size:13.5px;color:var(--sub)}
+body.all .done-msg{display:block}
+
+/* 자주 묻는 질문 */
+.faq{margin-top:26px}
+.faq h3{margin:0 0 8px;font-size:15px;font-weight:800}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+summary{list-style:none;cursor:pointer;padding:13px 40px 13px 15px;font-size:14px;font-weight:700;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+details[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+details div{padding:0 15px 14px;font-size:13.5px;color:var(--sub)}
+.foot{margin:22px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head">
+    <img src="icon-192.png?v=2" alt="">
+    <div><b>DSR계산기</b><small>안드로이드 앱 테스터 모집</small></div>
+  </div>
+
+  <h1>안드로이드 앱 출시를 위해<br><em>잠깐만 도와주세요</em> 🙏</h1>
+  <p class="lead">DSR계산기가 구글 플레이 정식 출시를 앞두고 있어요. 출시하려면 테스터가 필요해서 안드로이드 사용자분들께 부탁드리고 있어요. <b>1분이면 끝나요.</b></p>
+
+  <div class="prog"><div class="bar"><i id="bar"></i></div><span id="cnt">0 / 3</span></div>
+
+  <section class="step" data-k="group">
+    <div class="top"><span class="num">1</span><h2>테스터 그룹 가입</h2></div>
+    <p>열린 화면에서 <b>[그룹 가입]</b>을 눌러 주세요. 가입 후 이 화면으로 돌아오세요.</p>
+    <a class="go" href="https://groups.google.com/g/dsr1-tester" target="_blank" rel="noopener">그룹 가입하러 가기 ›</a>
+  </section>
+
+  <section class="step" data-k="optin">
+    <div class="top"><span class="num">2</span><h2>테스터 되기</h2></div>
+    <p>열린 화면에서 <b>[테스터 되기]</b>를 눌러 주세요. 1번을 마쳐야 열려요.</p>
+    <a class="go" href="https://play.google.com/apps/testing/kr.co.dsr1.app" target="_blank" rel="noopener">테스터 신청하러 가기 ›</a>
+  </section>
+
+  <section class="step" data-k="store">
+    <div class="top"><span class="num">3</span><h2>앱 다운받기</h2></div>
+    <p>플레이스토어에서 <b>[설치]</b>를 누르면 끝이에요. 다음부터는 앱으로 바로 여세요.</p>
+    <a class="go" href="https://play.google.com/store/apps/details?id=kr.co.dsr1.app" target="_blank" rel="noopener">플레이스토어에서 설치 ›</a>
+    <div class="wait">⏳ <b>테스터가 된 직후에는 플레이스토어에 앱이 바로 안 보일 수 있어요.</b> 구글에서 처리하는 데 보통 몇 분, 길게는 몇 시간 걸려요. “앱을 찾을 수 없음”이 뜨면 잠시 뒤에 이 화면에서 3번을 다시 눌러 주세요.</div>
+  </section>
+
+  <div class="note">
+    · 1번에서 가입한 구글 계정과 <b>휴대폰 플레이스토어 계정이 같아야</b> 2·3번이 열려요.<br>
+    · 설치한 앱은 <b>14일 동안 지우지 말아 주세요.</b><br>
+    · 무료이고, 개인정보는 받지 않아요.
+  </div>
+
+  <div class="done-msg"><b>참여해 주셔서 감사해요! 🎉</b><span>이제 설치한 앱으로 계산기를 쓰시면 돼요.</span></div>
+  <button type="button" class="done" id="done" disabled>1~3번을 차례로 진행해 주세요</button>
+
+  <section class="faq">
+    <h3>자주 묻는 질문</h3>
+    <details><summary>왜 테스터가 필요한가요?</summary>
+      <div>구글 플레이는 새 앱을 정식 출시하기 전에 테스터 12명 이상이 14일 동안 앱을 써 보도록 정해 두었어요. 여러분 덕분에 출시할 수 있어요.</div></details>
+    <details><summary>2번에서 “앱을 찾을 수 없음”이 떠요</summary>
+      <div>1번 그룹에 가입한 구글 계정과 휴대폰 플레이스토어 계정이 다를 때 그래요. 플레이스토어 오른쪽 위 프로필에서 계정을 맞춘 뒤 다시 눌러 주세요. 가입 직후에는 몇 분 걸릴 수 있어요.</div></details>
+    <details><summary>돈이 들거나 개인정보를 주나요?</summary>
+      <div>아니요. 완전히 무료이고, 그룹 가입 때 쓰는 구글 계정 외에 아무것도 받지 않아요.</div></details>
+    <details><summary>아이폰도 참여해야 하나요?</summary>
+      <div>아니요. 이번 테스트는 안드로이드만 해당돼요. 아이폰은 지금처럼 그대로 쓰시면 돼요.</div></details>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  // tester-gate.js 와 같은 저장 키를 써서, 기존 안내에서 누른 단계도 그대로 이어짐
+  const ORDER = ['group', 'optin', 'store'];
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const done = new Set((ls('dsrTesterSteps') || '').split(',').filter(Boolean));
+  // 돌아갈 곳은 같은 사이트 주소만 허용
+  let back = './';
+  try { const u = new URL(new URLSearchParams(location.search).get('back') || './', location.href); if (u.origin === location.origin) back = u.href; } catch (e) {}
+  const btn = document.getElementById('done');
+
+  function paint() {
+    let n = 0;
+    ORDER.forEach((k, i) => {
+      const el = document.querySelector(`.step[data-k="${k}"]`);
+      const ok = done.has(k);
+      const prevOk = i === 0 || done.has(ORDER[i - 1]);
+      el.classList.toggle('ok', ok);
+      el.classList.toggle('lock', !ok && !prevOk);
+      if (ok) { n++; el.querySelector('.go').textContent = '✓ 완료 · 다시 열기'; }
+    });
+    document.getElementById('bar').style.width = (n / 3 * 100) + '%';
+    document.getElementById('cnt').textContent = n + ' / 3';
+    const all = n === 3;
+    document.body.classList.toggle('all', all);
+    btn.disabled = !all;
+    btn.textContent = all ? '계산기로 돌아가기' : '1~3번을 차례로 진행해 주세요';
+  }
+
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.step .go'); if (!a) return;
+    const k = a.closest('.step').dataset.k;
+    done.add(k); ls('dsrTesterSteps', [...done].join(','));
+    if (window.gtag) gtag('event', 'tester_step', { step: k });
+    setTimeout(paint, 400);
+  });
+  btn.addEventListener('click', () => {
+    ls('dsrTester', '1');
+    if (window.gtag) gtag('event', 'tester_done');
+    location.href = back;
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
