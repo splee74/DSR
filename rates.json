@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T16:49:21.992Z",
+ "updated": "2026-12-08T16:50:25.018Z",
  "data": {
   "mort": {
    "variable": {
@@ -383,7 +383,7 @@
      "on": false
     },
     {
-     "name": "MCI,MCG 가입불가",
+     "name": "MCI,MCG 가입불가 1월부터 가능",
      "on": false,
      "warn": true
     }
@@ -426,7 +426,7 @@
      "on": false
     },
     {
-     "name": "MCI,MCG 가입불가",
+     "name": "MCI,MCG 가입불가 1월부터 가능",
      "on": false,
      "warn": true
     },
@@ -458,7 +458,7 @@
      "rate": 0.2
     },
     {
-     "name": "MCI 가입 가능 0.05% 가산",
+     "name": "MCI 가입 가능",
      "on": false,
      "warn": true
     },
