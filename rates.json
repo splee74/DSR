@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T16:50:25.018Z",
+ "updated": "2026-12-08T16:55:37.922Z",
  "data": {
   "mort": {
    "variable": {
@@ -785,5 +785,11 @@
    }
   }
  },
- "banks": []
+ "banks": [],
+ "hidden": {
+  "mort": [
+   "mixed"
+  ],
+  "jeonse": []
+ }
 }
