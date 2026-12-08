@@ -432,7 +432,7 @@ body{padding-bottom:72px}
   </section>
 
   <section class="card">
-    <h2>금리유형별 한눈에 보기 <small>실질적용금리 · 유형을 누르면 아래 상세 내용이 그 유형으로 바뀝니다</small><span class="tsel" id="typeSel" role="group" aria-label="표에 보일 금리유형"></span></h2>
+    <h2>금리유형별 한눈에 보기 <small>실질적용금리 · 유형을 누르면 아래 월 상환액 비교가 그 유형으로 바뀝니다</small><span class="tsel" id="typeSel" role="group" aria-label="표에 보일 금리유형"></span></h2>
     <p class="mx-warn">표시된 금리는 공시 자료로 계산한 참고용 예상 금리입니다. 실제 금리는 신용점수·소득·우대조건 등 개인 상황에 따라 달라지며, 특정 금융상품을 권유하지 않습니다. 은행별 추가 할인 조건이 충족되면 더 낮아질 수 있습니다.</p>
     <div class="mxw"><table class="mx" id="matrix"></table></div>
     <p class="mx-note" id="mxNote"></p>
@@ -443,10 +443,11 @@ body{padding-bottom:72px}
     <div class="pref-grid" id="prefBoard"></div>
   </section>
 
-  <h3 class="detail-h" id="detailH"></h3>
-  <section class="summary" id="summary"></section>
+  <!-- 자세히 보기(요약 카드·상세 비교)는 관리가 어려워 숨김 (2026-12-09) — 다시 보이려면 아래 3곳의 hidden 을 지우면 됨 -->
+  <h3 class="detail-h" id="detailH" hidden></h3>
+  <section class="summary" id="summary" hidden></section>
 
-  <section class="card">
+  <section class="card" hidden>
     <h2>상세 비교 <small id="tblSub"></small><span class="sample">예시 수치</span></h2>
     <p class="miss" id="missing"></p>
     <div class="tw"><table id="tbl"></table></div>
