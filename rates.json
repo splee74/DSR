@@ -4,7 +4,7 @@
   "mort": {
    "variable": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 5.03,
@@ -84,7 +84,7 @@
    },
    "periodic": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 5.22,
@@ -120,7 +120,7 @@
   "jeonse": {
    "hfVar": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 4.69,
@@ -164,7 +164,7 @@
    },
    "hfFix": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 4.95,
@@ -192,7 +192,7 @@
    },
    "hugVar": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 4.86,
@@ -238,7 +238,7 @@
    },
    "hugFix": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 5.01,
@@ -265,7 +265,7 @@
    },
    "sgiVar": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 4.69,
@@ -311,7 +311,7 @@
    },
    "sgiFix": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-08",
     "banks": {
      "kb": {
       "rate": 5.31,
