@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-08T16:21:47.520Z",
+ "updated": "2026-12-08T16:49:21.992Z",
  "data": {
   "mort": {
    "variable": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 5.03,
@@ -41,18 +41,12 @@
       "fee": 0.93,
       "idx": "cofixNewBal",
       "term": 6
-     },
-     "xmvrp9uh3": {
-      "rate": 5.14,
-      "fee": 0.4,
-      "idx": "cofixNew",
-      "term": 6
      }
     }
    },
    "mixed": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "fee": 0.75,
@@ -78,13 +72,12 @@
      "nh": {
       "fee": 0.93,
       "stop": true
-     },
-     "xmvrp9uh3": {}
+     }
     }
    },
    "periodic": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 5.22,
@@ -109,10 +102,6 @@
      "nh": {
       "rate": 4.96,
       "fee": 0.93
-     },
-     "xmvrp9uh3": {
-      "rate": 5.17,
-      "fee": 0.4
      }
     }
    }
@@ -120,7 +109,7 @@
   "jeonse": {
    "hfVar": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 4.69,
@@ -155,16 +144,12 @@
       "fee": 0.52,
       "idx": "cofixShort",
       "term": 3
-     },
-     "xmvrp9uh3": {
-      "idx": "cofixNew",
-      "term": 6
      }
     }
    },
    "hfFix": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 4.95,
@@ -186,13 +171,12 @@
      "nh": {
       "rate": 4.5,
       "fee": 0.93
-     },
-     "xmvrp9uh3": {}
+     }
     }
    },
    "hugVar": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 4.86,
@@ -229,16 +213,12 @@
       "fee": 0.52,
       "idx": "cofixShort",
       "term": 3
-     },
-     "xmvrp9uh3": {
-      "idx": "cofixNew",
-      "term": 6
      }
     }
    },
    "hugFix": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 5.01,
@@ -259,13 +239,12 @@
      "nh": {
       "rate": 4.44,
       "fee": 0.93
-     },
-     "xmvrp9uh3": {}
+     }
     }
    },
    "sgiVar": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 4.69,
@@ -302,16 +281,12 @@
       "fee": 0.52,
       "idx": "cofixShort",
       "term": 3
-     },
-     "xmvrp9uh3": {
-      "idx": "cofixNew",
-      "term": 6
      }
     }
    },
    "sgiFix": {
     "sample": false,
-    "asof": "2026-12-08",
+    "asof": "2026-12-09",
     "banks": {
      "kb": {
       "rate": 5.31,
@@ -333,8 +308,7 @@
      "nh": {
       "rate": 4.54,
       "fee": 0.93
-     },
-     "xmvrp9uh3": {}
+     }
     }
    }
   }
@@ -811,11 +785,5 @@
    }
   }
  },
- "banks": [
-  {
-   "id": "xmvrp9uh3",
-   "name": "J사",
-   "short": "J"
-  }
- ]
+ "banks": []
 }
