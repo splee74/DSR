@@ -11,7 +11,8 @@
 //  · 그 은행이 아직 오늘 금리를 올리지 않아 흐리게 가려진 상태면 건너뜀 (어제 값 유지)
 //  · 칸이 비어 있으면 기존 값 유지 · 취급중단 상품은 건드리지 않음
 //  · 한 페이지에서 한 은행도 못 읽으면(사이트 구조 변경 등) 그 페이지는 바꾸지 않고, 둘 다 실패면 오류로 끝냄
-// 실행: node scripts/fetch-bank-rates.mjs   (바뀐 게 있으면 rates.json 저장)
+// 실행: node scripts/fetch-bank-rates.mjs   (바뀐 게 있으면 rates.json 저장) — 자동 실행 없음, 필요할 때 PC에서 직접
+// 휴대폰 버튼용은 scripts/phone-bank-update.js (같은 규칙)
 import fs from 'node:fs';
 
 const FILE = new URL('../rates.json', import.meta.url);

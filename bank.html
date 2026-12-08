@@ -537,6 +537,10 @@ body{padding-bottom:72px}
           ③ 앱에서 [+] → <b>Scripting Shortcut</b> → 이름 "금융채 금리" → Scripting 칸에 붙여넣기 → 저장 → 홈 화면에 추가</p>
         <button type="button" class="btn" id="admBond" style="margin-top:8px;width:100%">휴대폰 예비 버튼 스크립트 복사</button>
         <textarea id="admBondTxt" hidden readonly style="width:100%;height:90px;margin-top:8px;font-size:11px"></textarea>
+        <p class="note-s" style="margin-top:14px"><b>📱 은행 대출금리 가져오기 버튼</b> (안드로이드 · 누를 때만)<br>
+          findsr.kr 금리표에서 6대 은행 주담대·전세 금리를 읽어 저장합니다 (09시 이후).
+          위와 같은 방법으로 Scripting Shortcut 을 하나 더 만들고 이름을 "은행 금리"로 하세요.</p>
+        <button type="button" class="btn" id="admBank" style="margin-top:8px;width:100%">은행 대출금리 버튼 스크립트 복사</button>
         <p class="note-s" style="margin-top:6px">복사한 내용에는 관리자 토큰이 들어 있으니 다른 사람에게 보내지 마세요.</p>
       </div></div>
     <p class="ed-msg" id="admMsg" style="margin:10px 0 0"></p>
@@ -1179,17 +1183,18 @@ function openAdmin() {
   $('#admIn').hidden = !!t; $('#admOut').hidden = !t; $('#admLogin').hidden = !!t; $('#admLogout').hidden = !t;
   $('#admMsg').textContent = ONLINE ? '' : '미리보기 모드에서는 관리자 확인 없이 입력할 수 있습니다(이 기기에만 저장).';
   $('#admBondTxt').hidden = true;
-  // 휴대폰 예비 버튼 스크립트를 미리 받아 둠 (복사는 버튼을 누른 순간 바로 해야 휴대폰에서 막히지 않음)
-  if (t) fetch('scripts/phone-bond-update.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject())
-    .then(s => bondScript = s.replace("'__TOKEN__'", JSON.stringify(t))).catch(() => bondScript = '');
+  // 휴대폰 버튼 스크립트를 미리 받아 둠 (복사는 버튼을 누른 순간 바로 해야 휴대폰에서 막히지 않음)
+  if (t) for (const k in PHONE) fetch(PHONE[k].file, { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject())
+    .then(s => PHONE[k].text = s.replace("'__TOKEN__'", JSON.stringify(t))).catch(() => PHONE[k].text = '');
   $('#adm').showModal();
 }
-let bondScript = '';
-$('#admBond').onclick = async () => {
-  if (!bondScript) { $('#admMsg').textContent = '스크립트를 아직 받지 못했습니다. 잠시 뒤 다시 누르세요.'; return; }
-  try { await navigator.clipboard.writeText(bondScript); toast('복사했습니다. HTTP Shortcuts 앱에 붙여넣으세요.'); }
+const PHONE = { admBond: { file: 'scripts/phone-bond-update.js', text: '' }, admBank: { file: 'scripts/phone-bank-update.js', text: '' } };
+for (const k in PHONE) $('#' + k).onclick = async () => {
+  const script = PHONE[k].text;
+  if (!script) { $('#admMsg').textContent = '스크립트를 아직 받지 못했습니다. 잠시 뒤 다시 누르세요.'; return; }
+  try { await navigator.clipboard.writeText(script); toast('복사했습니다. HTTP Shortcuts 앱에 붙여넣으세요.'); }
   catch (e) {   // 복사가 막히면 칸에 보여 주고 직접 길게 눌러 전체 선택·복사
-    const ta = $('#admBondTxt'); ta.value = bondScript; ta.hidden = false; ta.focus(); ta.select();
+    const ta = $('#admBondTxt'); ta.value = script; ta.hidden = false; ta.focus(); ta.select();
     $('#admMsg').textContent = '자동 복사가 안 되어 아래 칸에 넣었습니다. 길게 눌러 전체 선택 → 복사하세요.';
   }
 };
