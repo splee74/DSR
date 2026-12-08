@@ -410,7 +410,7 @@ body{padding-bottom:72px}
 <header class="top"><div class="wrap">
   <div class="top-row"><a class="back" href="./">‹ DSR·DTI 계산기</a><a class="go-back" href="./index.html?home" aria-label="처음 화면으로"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>처음으로</a></div>
   <div class="logo">%</div>
-  <div><h1>은행별 금리 비교</h1><span>주택담보대출 · 전세자금대출 · <i id="bankCount" style="font-style:normal">6</i>개 은행</span></div>
+  <div><h1>은행별 금리 비교</h1><span>주택담보대출 · 전세자금대출<br>운영자가 대출상담사에게 직접 확인해 매일 업데이트합니다</span></div>
   <div class="asof" id="asof"></div>
   <button type="button" class="edit-btn" id="btnEdit" hidden>✎ 금리 입력</button>
 </div></header>
@@ -809,8 +809,8 @@ function renderMatrix() {
   const colTh = t => `<th class="${t === curType ? 'sel' : ''}"><button type="button" class="colbtn" data-type="${t}">${grouped ? TYPE[t].short : TYPE[t].label}<small>${hdr(t)}${DATA[prod][t].sample ? ' · 예시' : ''}</small></button></th>`;
   const groups = [...new Set(TKEYS.map(t => TYPE[t].grp))];
   const head = grouped
-    ? `<thead><tr><th rowspan="2">은행</th>${groups.map(g => `<th colspan="${TKEYS.filter(t => TYPE[t].grp === g).length}" class="grp">${g}</th>`).join('')}</tr><tr>${TKEYS.map(colTh).join('')}</tr></thead>`
-    : `<thead><tr><th>은행</th>${TKEYS.map(colTh).join('')}</tr></thead>`;
+    ? `<thead><tr><th rowspan="2">기관</th>${groups.map(g => `<th colspan="${TKEYS.filter(t => TYPE[t].grp === g).length}" class="grp">${g}</th>`).join('')}</tr><tr>${TKEYS.map(colTh).join('')}</tr></thead>`
+    : `<thead><tr><th>기관</th>${TKEYS.map(colTh).join('')}</tr></thead>`;
   $('#matrix').classList.toggle('grouped', grouped);
   $('#matrix').style.minWidth = TKEYS.length > 3 ? (100 + TKEYS.length * 105) + 'px' : '';
   const body = BANKS.map((b, i) => `<tr><td class="bk"><span class="dot">${b.short}</span><b>${b.name}</b></td>${TKEYS.map(t => {
@@ -840,7 +840,6 @@ function renderPrefBoard() {
 }
 
 function render() {
-  $('#bankCount').textContent = BANKS.length;
   { const vk = visKeys(prodNow()); if (!vk.includes(curType)) curType = vk[0]; }   // 숨긴 유형을 보고 있었으면 보이는 첫 유형으로
   renderBase(); renderMatrix(); renderPrefBoard();
   const prod = prodNow(), t = curType, set = DATA[prod][t];
@@ -864,7 +863,7 @@ function render() {
     <div class="sum"><small>${list.length}개 은행 평균</small><strong>${pct(mean)}</strong><em>${TYPE[t].fixed ? `기준금리 ${TYPE[t].baseName} ${pct(BASE[TYPE[t].base].rate)}` : '기준금리는 은행별로 다름'}${chgs.length ? ` · 전월 대비 ${chgTxt(chgs.reduce((s, x) => s + x.chg, 0) / chgs.length)}%p` : ''}</em></div>`;
 
   $('#tblSub').textContent = `${PRODS[prod]} · ${TYPE[t].label}`;
-  $('#tbl').innerHTML = `<tr><th>은행</th><th>기준금리</th><th>가산금리</th><th>최대우대적용</th><th>최저 ~ 최고</th><th>실질적용금리</th><th>전월 대비(%p)</th><th>중도상환수수료</th></tr>` +
+  $('#tbl').innerHTML = `<tr><th>기관</th><th>기준금리</th><th>가산금리</th><th>최대우대적용</th><th>최저 ~ 최고</th><th>실질적용금리</th><th>전월 대비(%p)</th><th>중도상환수수료</th></tr>` +
     list.map(x => `<tr class="${x === best ? 'best' : ''}"><td><span class="dot">${x.short}</span><b>${x.name}</b>${x === best ? '<span class="badge">최저</span>' : ''}</td>
       <td>${pct(x.bs.r)}<br><span class="sub">${baseName(x, t)}${x.bs.auto ? '' : ' (직접)'}</span></td><td>${p2(x.spread)}</td>
       <td>${prefTxt(x)}</td>
