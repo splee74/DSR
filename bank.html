@@ -725,6 +725,43 @@ function migrateOld() {
   return found ? res : null;
 }
 let toastLater = '';
+/* ── 금리표 사이트(feed.json)의 은행 금리를 rates.json 위에 얹음 ──
+ * 금리표 사이트: 휴대폰 버튼이 findsr.kr 금리를 모아 feed.json 으로 올림 (누구나 읽기 · 쓰기는 그 휴대폰만)
+ * 규칙 (예전 scripts/phone-bank-update.js 와 같음):
+ *  · 주담대 "매매": 변동 = 그 은행 변동 주기(term) 칸 우선, 비었으면 3개월→6개월→1년 중 첫 값 · 주기 = 5년주기 · 혼합 = 5년혼합
+ *  · 전세 hf/hug/sgi: 변동 = 같은 규칙 · 고정 = 2년
+ *  · 소수 셋째 자리 버림 · 취급중단(stop) 은행은 건너뜀 · 바꾸는 것은 금리와 기준일만 (수수료·기준금리 종류·주기는 rates.json 그대로)
+ *  · feed 의 그 은행 기준일이 rates.json 기준일보다 예전이면 건너뜀 · 불러오기 실패하면 rates.json 금리 그대로 */
+const RATE_FEED = 'https://dangolwebno1-bit.github.io/rate_page/feed.json';
+const FEED_MAP = {
+  mort: { variable: ['', 'V'], periodic: ['', '5년주기'], mixed: ['', '5년혼합'] },
+  jeonse: { hfVar: ['hf', 'V'], hfFix: ['hf', '2년'], hugVar: ['hug', 'V'], hugFix: ['hug', '2년'], sgiVar: ['sgi', 'V'], sgiFix: ['sgi', '2년'] }
+};
+const FEED_TERM = { 3: '3개월', 6: '6개월', 12: '1년' }, FEED_VAR = ['3개월', '6개월', '1년'];
+const feedNum = v => has(v) && v > 0 && v < 20 ? Math.floor(v * 100 + 1e-6) / 100 : null;
+async function applyFeed() {
+  if (RATE_FEED.includes('__')) return;
+  let f;
+  try { const r = await fetch(RATE_FEED, { cache: 'no-store' }); if (!r.ok) return; f = await r.json(); } catch (e) { return; }
+  if (!f || f.v !== 1) return;
+  for (const prod in FEED_MAP) for (const t in FEED_MAP[prod]) {
+    const [g, col] = FEED_MAP[prod][t], set = DATA[prod] && DATA[prod][t];
+    if (!set || !set.banks) continue;
+    const was = set.sample ? '' : (set.asof || '');
+    let asof = was;
+    for (const id in f[prod] || {}) {
+      const e = f[prod][id], row = e && (prod === 'mort' ? e.rates : e[g]);
+      if (!row || !e.asof || e.asof < was) continue;
+      const b = set.banks[id] || (set.banks[id] = {});
+      if (b.stop) continue;
+      const v = col === 'V' ? [FEED_TERM[b.term], ...FEED_VAR].map(c => feedNum(row[c])).find(x => x != null) : feedNum(row[col]);
+      if (v == null) continue;
+      b.rate = v;
+      if (e.asof > asof) asof = e.asof;
+    }
+    if (asof && (set.sample || asof !== set.asof)) { set.asof = asof; set.sample = false; }
+  }
+}
 async function load() {
   if (ONLINE) {
     try { const r = await fetch('base-rates.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { BASE = { ...BASE, ...(await r.json()) }; roundBonds(); } } catch (e) {}
@@ -734,6 +771,7 @@ async function load() {
     if (!cur) { cur = migrateOld(); if (cur) { PREFS = { mort: {}, jeonse: {}, ...cur.prefs }; saveLocal(cur.data); toastLater = '예전에 입력한 금리·우대금리를 되살렸습니다.'; } }
     if (cur) { setBanks(cur.banks); merge(cur.data); if (cur.prefs) PREFS = { mort: {}, jeonse: {}, ...cur.prefs }; if (cur.prefMax) PMAX = normPmax(cur.prefMax); OFF = normOff(cur.hidden); }
   }
+  await applyFeed();
   if (toastLater) setTimeout(() => toast(toastLater), 300);
   render();
 }
