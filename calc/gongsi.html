@@ -176,7 +176,6 @@ const won = v => {   // 2358000000 → 23억 5,800만원
   return t ? t + '원' : '0원';
 };
 const pyeong = m2 => (m2 / 3.3058).toFixed(1);
-const isMetro = s => /^(서울|경기|인천)/.test(s || '');
 const busy = (el, on, txt) => { el.disabled = on; if (on) el.innerHTML = '<span class="spin"></span>' + txt; else el.textContent = el.dataset.t; };
 $('#bFind').dataset.t = '검색'; $('#bUnit').dataset.t = '조회';
 
@@ -286,8 +285,7 @@ function show(rows) {
   rows.sort((a, b) => b.stdrYear - a.stdrYear);
   const f = rows[0], p = +f.pblntfPc, prev = rows.find(x => +x.stdrYear === f.stdrYear - 1);
   const ch = prev ? (p / +prev.pblntfPc - 1) * 100 : null;
-  const metro = isMetro(CX.region), cap = metro ? 7e8 : 5e8;
-  const hugRaw = Math.floor(p * 1.26 / 1e4) * 1e4, hug = Math.min(hugRaw, cap);
+  const hug = Math.floor(p * 1.26 / 1e4) * 1e4;
   const unitName = (f.dongNm ? f.dongNm + '동 ' : '') + f.hoNm + '호';
   $('#resOut').innerHTML = `
     <h2>${esc(CX.name)} ${esc(unitName)}</h2>
@@ -305,8 +303,7 @@ function show(rows) {
       <div class="t">HUG 전세보증 가입 가능 한도 (참고)</div>
       <div class="v">${won(hug)}</div>
       <div class="line"><span>주택가격 인정액 (공시가격 × 140%)</span><b>${won(Math.floor(p * 1.4 / 1e4) * 1e4)}</b></div>
-      <div class="line"><span>전세가율 90% 적용 (공시가격 × 126%)</span><b>${won(hugRaw)}</b></div>
-      <div class="line"><span>보증금 상한 (${metro ? '수도권' : '수도권 외'})</span><b>${won(cap)}</b></div>
+      <div class="line"><span>전세가율 90% 적용 (공시가격 × 126%)</span><b>${won(hug)}</b></div>
       <p class="note">전세보증금 + 선순위 채권(근저당 등)이 이 금액 이하여야 가입할 수 있습니다. 선순위 채권이 있으면 그만큼 전세금 한도가 줄어듭니다. 실제 가입 가능 여부는 HUG·은행 심사에 따릅니다.</p>
     </div>
     ${rows.length > 1 ? `<h2 style="margin:16px 0 6px">연도별 공시가격</h2><div class="tw"><table><thead><tr><th>연도</th><th>공시가격</th><th>전년 대비</th></tr></thead><tbody>` +
