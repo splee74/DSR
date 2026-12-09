@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#03c75a">
+<link rel="icon" type="image/png" href="../icon-192.png?v=2">
+<title>공동주택 공시가격 조회</title>
+<!-- 공시가격 조회 · 시험 중: 관리자 기기(bankAdminToken)에서만 열림 -->
+<style>
+:root{
+  --brand:#03c75a;--brand-dark:#02b351;--brand-ink:#008a3e;--brand-weak:#eafaf1;--brand-line:#b8ebcd;
+  --bg:#f5f6f7;--card:#fff;--line:#e3e5e8;--soft:#f5f6f7;--text:#1e1e23;--sub:#4e5258;--muted:#8b8f96;
+  --bad:#ea3d34;--badbg:#ffefee;--surface:#fff;--faint:#b4b6bc;--header:#fffffff0;--shadow:none;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --brand:#1ed36f;--brand-dark:#03c75a;--brand-ink:#4fe393;--brand-weak:#10301f;--brand-line:#1f5a39;
+  --bg:#141416;--card:#1d1e21;--line:#323338;--soft:#26272b;--text:#ececee;--sub:#b9bbc2;--muted:#8a8d95;
+  --bad:#ff6b63;--badbg:#3a1918;--surface:#2b2c31;--faint:#62646b;--header:#1d1e21ee;--shadow:0 1px 2px #00000066;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --brand:#1ed36f;--brand-dark:#03c75a;--brand-ink:#4fe393;--brand-weak:#10301f;--brand-line:#1f5a39;
+  --bg:#141416;--card:#1d1e21;--line:#323338;--soft:#26272b;--text:#ececee;--sub:#b9bbc2;--muted:#8a8d95;
+  --bad:#ff6b63;--badbg:#3a1918;--surface:#2b2c31;--faint:#62646b;--header:#1d1e21ee;--shadow:0 1px 2px #00000066;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.55;letter-spacing:-.2px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;letter-spacing:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--header);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:760px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;text-decoration:none}
+.top h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.4px}
+.top h1 span{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:-2px}
+.home{margin-left:auto;display:inline-flex;align-items:center;gap:2px;padding:7px 12px 7px 8px;border-radius:999px;background:var(--brand);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 40px}
+.card{background:var(--card);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+@media (max-width:560px){.card{padding:16px}}
+.card h2{margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:-.3px}
+.test{font-size:12px;font-weight:700;color:#b45309;background:#fff4e0;border-radius:999px;padding:3px 9px;margin-left:6px;vertical-align:2px}
+.srch{display:flex;gap:8px}
+.inp{display:flex;align-items:center;border:1.5px solid transparent;border-radius:12px;background:var(--soft);padding:0 14px;min-height:48px;flex:1;min-width:0}
+.inp:focus-within{border-color:var(--brand-ink);background:var(--surface)}
+.inp input{border:0;outline:0;flex:1;min-width:0;width:100%;padding:10px 0;font:inherit;font-weight:600;background:transparent;color:var(--text);font-size:16px}
+.inp input::placeholder{color:var(--faint);font-weight:400;font-size:14px}
+.inp .u{color:var(--muted);font-size:13px;margin-left:6px}
+.btn{border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;padding:0 18px;min-height:48px;white-space:nowrap}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--brand-weak);color:var(--brand-ink)}
+.ex{font-size:12.5px;color:var(--muted);margin:8px 2px 0}
+.ex button{border:0;background:none;color:var(--brand-ink);font-weight:600;padding:0 2px;font-size:12.5px;text-decoration:underline;text-underline-offset:2px}
+.list{list-style:none;margin:12px 0 0;padding:0}
+.list li button{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;margin-bottom:8px;color:var(--text)}
+.list li button:hover{border-color:var(--brand-ink)}
+.list b{font-size:15px}.list small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.msg{font-size:13.5px;color:var(--sub);background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.65}
+.msg.bad{color:var(--bad);background:var(--badbg)}
+.cx{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.cx b{font-size:17px;display:block}.cx small{color:var(--muted);font-size:12.5px}
+.cx button{margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--sub);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.inp.c input{text-align:right}
+.hero{background:var(--brand-weak);border-radius:16px;padding:16px 18px}
+.hero .k{font-size:13px;color:var(--brand-ink);font-weight:600}
+.hero .v{font-size:30px;font-weight:800;letter-spacing:-1px;margin-top:2px}
+.hero .s{font-size:13px;color:var(--sub);margin-top:2px}
+.up{color:var(--bad);font-weight:700}.down{color:#2563eb;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.kpis>div{background:var(--soft);border-radius:14px;padding:10px 12px}
+.kpis .k{font-size:12px;color:var(--muted)}
+.kpis .v{font-size:15.5px;font-weight:700;margin-top:1px;word-break:keep-all}
+.hug{border:1.5px solid var(--brand-line);border-radius:16px;padding:14px 16px;margin-top:12px}
+.hug .t{font-size:13px;font-weight:700;color:var(--brand-ink)}
+.hug .v{font-size:24px;font-weight:800;letter-spacing:-.6px;margin:2px 0}
+.line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.line:last-of-type{border-bottom:0}.line span{color:var(--sub)}.line b{text-align:right;white-space:nowrap}
+.note{font-size:12px;color:var(--muted);line-height:1.65;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+tbody.pick tr{cursor:pointer}tbody.pick tr:hover td{background:var(--soft)}
+.tw{max-height:420px;overflow:auto}
+.tw thead th{position:sticky;top:0;background:var(--card)}
+.foot{font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-top:6px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--brand-line);border-top-color:var(--brand-ink);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="logo" href="index.html" aria-label="계산기 모음으로" title="계산기 모음으로">₩</a>
+  <h1>공동주택 공시가격 조회<span>아파트 · 연립 · 다세대 동·호별 공시가격</span></h1>
+  <a class="home" href="../index.html?home" aria-label="처음 화면으로"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>처음으로</a>
+</div></header>
+
+<main>
+  <div class="card" id="locked" hidden>
+    <h2>준비 중인 기능입니다</h2>
+    <p class="msg">곧 열릴 예정입니다. <a href="index.html">계산기 모음으로 돌아가기</a></p>
+  </div>
+
+  <div id="app" hidden>
+    <!-- 1. 단지 찾기 -->
+    <div class="card" id="stepFind">
+      <h2>단지 찾기<span class="test">관리자 시험</span></h2>
+      <form class="srch" id="fFind">
+        <div class="inp"><input id="q" placeholder="단지명 또는 주소 (예: 대치 은마)" autocomplete="off" enterkeyhint="search"></div>
+        <button class="btn" id="bFind">검색</button>
+      </form>
+      <p class="ex">예: <button type="button" data-q="대치 은마">대치 은마</button> · <button type="button" data-q="송파대로 345">송파대로 345</button> · <button type="button" data-q="대치동 316">대치동 316</button></p>
+      <div id="findOut"></div>
+    </div>
+
+    <!-- 2. 동·호 -->
+    <div class="card" id="stepUnit" hidden>
+      <div class="cx"><div><b id="cxName"></b><small id="cxAddr"></small></div><button type="button" id="bReset">다른 단지</button></div>
+      <form class="row" id="fUnit">
+        <div class="inp c"><input id="dong" inputmode="text" placeholder="동" autocomplete="off"><span class="u">동</span></div>
+        <div class="inp c"><input id="ho" inputmode="numeric" placeholder="호" autocomplete="off"><span class="u">호</span></div>
+        <button class="btn" id="bUnit">조회</button>
+      </form>
+      <p class="ex">호를 비워 두고 조회하면 그 동의 모든 호를 보여 줍니다. 동이 없는 단지는 호만 넣으세요.</p>
+      <div id="unitOut"></div>
+    </div>
+
+    <!-- 3. 결과 -->
+    <div class="card" id="stepRes" hidden>
+      <div id="resOut"></div>
+    </div>
+
+    <p class="foot">자료: 국토교통부 공동주택가격(브이월드 공간정보 오픈플랫폼) · 매년 1월 1일 기준, 4월 말 결정 공시<br>조회 결과는 참고용이며 정확한 가격은 부동산공시가격알리미에서 확인하세요.</p>
+  </div>
+</main>
+
+<script src="../back.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// 시험 기간: 관리자 기기에서만 열림
+let admin = false; try { admin = !!localStorage.getItem('bankAdminToken'); } catch (e) {}
+$(admin ? '#app' : '#locked').hidden = false;
+window.appBack && window.appBack(() => { location.replace('index.html'); });
+if (!admin) return;
+
+/* ── 브이월드 API (브라우저에서 바로 부를 수 있게 JSONP · 키는 dsr1.co.kr 에서만 쓸 수 있음) ── */
+const KEY = 'DF567119-C754-422A-AF0D-60DD99577F14', DOMAIN = 'https://dsr1.co.kr';
+let seq = 0;
+function jsonp(url, params) {
+  return new Promise((res, rej) => {
+    const cb = '__vw' + (++seq) + '_' + Date.now(), s = document.createElement('script');
+    const q = new URLSearchParams({ key: KEY, domain: DOMAIN, format: 'json', callback: cb, ...params });
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('timeout')); }, 12000);
+    window[cb] = d => { done(); res(d); };
+    s.onerror = () => { done(); rej(new Error('network')); };
+    s.src = url + '?' + q;
+    document.head.appendChild(s);
+  });
+}
+const search = (type, category, query, size = 30) =>
+  jsonp('https://api.vworld.kr/req/search', { service: 'search', request: 'search', version: '2.0', type, ...(category ? { category } : {}), query, size })
+    .then(d => (d.response && d.response.status === 'OK' && d.response.result.items) || []).catch(() => []);
+const price = params =>
+  jsonp('https://api.vworld.kr/ned/data/getApartHousingPriceAttr', params).then(d => {
+    const a = d && d.apartHousingPrices;
+    if (!a) throw new Error('bad');
+    return { total: +a.totalCount || 0, rows: a.field || [] };
+  });
+
+/* ── 숫자 표시 ── */
+const won = v => {   // 2358000000 → 23억 5,800만원
+  v = Math.round(v / 1e4); const e = Math.floor(v / 1e4), m = v % 1e4;
+  const t = (e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString() + '만' : '');
+  return t ? t + '원' : '0원';
+};
+const pyeong = m2 => (m2 / 3.3058).toFixed(1);
+const isMetro = s => /^(서울|경기|인천)/.test(s || '');
+const busy = (el, on, txt) => { el.disabled = on; if (on) el.innerHTML = '<span class="spin"></span>' + txt; else el.textContent = el.dataset.t; };
+$('#bFind').dataset.t = '검색'; $('#bUnit').dataset.t = '조회';
+
+/* ── 1. 단지 찾기: 도로명(단지명 포함)·지번·장소 검색을 함께 해서 필지번호(PNU)별로 모음 ── */
+let CX = null;   // { pnu, name, addr }
+async function find(q) {
+  const out = $('#findOut'); out.innerHTML = '';
+  if (!q) return;
+  busy($('#bFind'), true, '검색');
+  const [road, parcel, place] = await Promise.all([
+    search('address', 'road', q, 50), search('address', 'parcel', q, 20), search('place', '', q, 50)
+  ]);
+  const map = new Map();
+  const add = (pnu, name, addr, sub) => {
+    if (!pnu || map.has(pnu)) return;
+    map.set(pnu, { pnu, name: (name || '').replace(/\s*\d+동\s*$/, '').trim(), addr, sub });
+  };
+  road.forEach(i => add(i.id, i.address.bldnm, i.address.road.replace(/\s*\(.*\)\s*$/, ''), '지번 ' + i.address.parcel));
+  parcel.forEach(i => add(i.id, i.address.bldnm, i.address.parcel, i.address.road || ''));
+  // 장소 검색은 아파트 단지·공동주택만 → 지번으로 다시 찾아 PNU 확인
+  const pl = place.filter(i => /아파트단지|주거용공동주택/.test(i.category) && i.address.parcel)
+    .map(i => ({ name: i.title.split('/')[0].replace(/\(.*\)$/, ''), parcel: i.address.parcel.replace(/\s*[가-힣]$/, '').replace(/(\d)[가-힣]$/, '$1'), road: i.address.road }));
+  const seen = new Set();
+  await Promise.all(pl.filter(p => !seen.has(p.parcel) && seen.add(p.parcel)).slice(0, 8).map(async p => {
+    const r = await search('address', 'parcel', p.parcel, 1);
+    if (r[0]) add(r[0].id, p.name, p.parcel, p.road || '');
+  }));
+  busy($('#bFind'), false);
+  const items = [...map.values()];
+  if (!items.length) { out.innerHTML = '<p class="msg">찾는 단지가 없습니다. 동네 이름을 함께 넣거나(예: 대치 은마), 도로명·지번 주소로 검색해 보세요.</p>'; return; }
+  // 이름 있는 것(아파트일 가능성 높음) 먼저
+  items.sort((a, b) => (!!b.name - !!a.name));
+  out.innerHTML = '<ul class="list">' + items.slice(0, 20).map((c, i) =>
+    `<li><button type="button" data-i="${i}"><b>${esc(c.name || c.addr)}</b><small>${esc(c.name ? c.addr : '')}${c.sub ? (c.name ? ' · ' : '') + esc(c.sub) : ''}</small></button></li>`).join('') + '</ul>' +
+    (items.length > 20 ? '<p class="ex">결과가 많습니다. 동네 이름을 함께 넣어 좁혀 보세요.</p>' : '');
+  out.querySelectorAll('[data-i]').forEach(b => b.onclick = () => pick(items[+b.dataset.i]));
+}
+
+/* ── 2. 단지 고르기: 공시가격 자료가 있는지 확인하고 단지명을 공시 자료 이름으로 ── */
+const YEAR = new Date().getFullYear();
+let LATEST = YEAR;
+async function pick(c) {
+  const out = $('#findOut');
+  out.innerHTML = '<p class="msg"><span class="spin"></span>공시가격 자료를 확인하고 있습니다…</p>';
+  try {
+    let r = await price({ pnu: c.pnu, stdrYear: YEAR, numOfRows: 1 });
+    LATEST = YEAR;
+    if (!r.total) { r = await price({ pnu: c.pnu, stdrYear: YEAR - 1, numOfRows: 1 }); LATEST = YEAR - 1; }
+    if (!r.total) { out.innerHTML = '<p class="msg bad">이 주소에는 공동주택 공시가격 자료가 없습니다. 단지의 대표 지번이 다를 수 있으니 단지명이나 다른 주소로 검색해 보세요.</p>'; return; }
+    const f = r.rows[0];
+    CX = { pnu: c.pnu, name: f.aphusNm || c.name, addr: f.ldCodeNm + ' ' + (f.mnnmSlno || ''), kind: f.aphusSeCodeNm, region: f.ldCodeNm };
+  } catch (e) { out.innerHTML = '<p class="msg bad">조회에 실패했습니다. 잠시 후 다시 시도해 주세요.</p>'; return; }
+  out.innerHTML = '';
+  $('#stepFind').hidden = true; $('#stepUnit').hidden = false; $('#stepRes').hidden = true;
+  $('#cxName').textContent = CX.name + (CX.kind && CX.kind !== '아파트' ? ' (' + CX.kind + ')' : '');
+  $('#cxAddr').textContent = CX.addr;
+  $('#unitOut').innerHTML = ''; $('#dong').value = $('#ho').value = '';
+  $('#dong').focus();
+}
+$('#bReset').onclick = () => { $('#stepFind').hidden = false; $('#stepUnit').hidden = $('#stepRes').hidden = true; $('#q').select(); };
+
+/* ── 3. 동·호 조회 ── */
+const clean = (s, w) => (s || '').trim().replace(new RegExp(w + '$'), '').trim();
+// 같은 동·호·연도가 수정 공시 때문에 여러 번 옴 → 가장 나중에 고친 것만
+function latestOnly(rows) {
+  const m = new Map();
+  rows.forEach(f => { const k = f.stdrYear + '|' + f.dongNm + '|' + f.hoNm, o = m.get(k); if (!o || (f.lastUpdtDt || '') > (o.lastUpdtDt || '')) m.set(k, f); });
+  return [...m.values()];
+}
+const hoNum = h => parseInt(String(h).replace(/\D/g, ''), 10) || 0;
+async function unit() {
+  const dong = clean($('#dong').value, '동'), ho = clean($('#ho').value, '호'), out = $('#unitOut');
+  $('#stepRes').hidden = true;
+  if (!dong && !ho) { out.innerHTML = '<p class="msg">동이나 호를 넣어 주세요.</p>'; return; }
+  busy($('#bUnit'), true, '조회');
+  try {
+    if (ho) {
+      // 그 집의 모든 연도
+      const r = await price({ pnu: CX.pnu, ...(dong ? { dongNm: dong } : {}), hoNm: ho, numOfRows: 200 });
+      const rows = latestOnly(r.rows);
+      const dongs = [...new Set(rows.map(f => f.dongNm))];
+      if (!rows.length) out.innerHTML = `<p class="msg bad">${esc(dong ? dong + '동 ' : '')}${esc(ho)}호 자료가 없습니다. 동·호를 확인해 주세요. (동은 숫자만, 예: 101)</p>`;
+      else if (dongs.length > 1) { out.innerHTML = ''; listUnits(rows.filter(f => f.stdrYear == Math.max(...rows.map(x => +x.stdrYear))), '같은 호수가 여러 동에 있습니다. 동을 고르세요.'); }
+      else { out.innerHTML = ''; show(rows); }
+    } else {
+      // 그 동의 모든 호 (최근 연도)
+      let r = await price({ pnu: CX.pnu, dongNm: dong, stdrYear: LATEST, numOfRows: 1000 });
+      const rows = latestOnly(r.rows);
+      if (!rows.length) out.innerHTML = `<p class="msg bad">${esc(dong)}동 자료가 없습니다. 동 이름을 확인해 주세요. (숫자만, 예: 101)</p>`;
+      else { out.innerHTML = ''; listUnits(rows, `${dong}동 ${rows.length}세대 · ${LATEST}년 공시가격 · 누르면 자세히`); }
+    }
+  } catch (e) { out.innerHTML = '<p class="msg bad">조회에 실패했습니다. 잠시 후 다시 시도해 주세요.</p>'; }
+  busy($('#bUnit'), false);
+}
+function listUnits(rows, title) {
+  rows.sort((a, b) => (+a.dongNm || 0) - (+b.dongNm || 0) || hoNum(a.hoNm) - hoNum(b.hoNm));
+  const multiDong = new Set(rows.map(f => f.dongNm)).size > 1;
+  $('#unitOut').innerHTML = `<p class="ex" style="margin-top:12px">${esc(title)}</p><div class="tw"><table><thead><tr><th>${multiDong ? '동·' : ''}호</th><th>층</th><th>전용</th><th>공시가격</th></tr></thead><tbody class="pick">` +
+    rows.map((f, i) => `<tr data-i="${i}"><td>${multiDong ? esc(f.dongNm) + '동 ' : ''}${esc(f.hoNm)}호</td><td>${esc(f.floorNm)}층</td><td>${(+f.prvuseAr).toFixed(2)}㎡</td><td><b>${won(+f.pblntfPc)}</b></td></tr>`).join('') + '</tbody></table></div>';
+  $('#unitOut').querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => {
+    const f = rows[+tr.dataset.i]; $('#dong').value = f.dongNm; $('#ho').value = f.hoNm; unit();
+  });
+}
+
+/* ── 결과: 최근 공시가격 · 작년 대비 · 전세보증 한도 · 연도별 ── */
+function show(rows) {
+  rows.sort((a, b) => b.stdrYear - a.stdrYear);
+  const f = rows[0], p = +f.pblntfPc, prev = rows.find(x => +x.stdrYear === f.stdrYear - 1);
+  const ch = prev ? (p / +prev.pblntfPc - 1) * 100 : null;
+  const metro = isMetro(CX.region), cap = metro ? 7e8 : 5e8;
+  const hugRaw = Math.floor(p * 1.26 / 1e4) * 1e4, hug = Math.min(hugRaw, cap);
+  const unitName = (f.dongNm ? f.dongNm + '동 ' : '') + f.hoNm + '호';
+  $('#resOut').innerHTML = `
+    <h2>${esc(CX.name)} ${esc(unitName)}</h2>
+    <div class="hero">
+      <div class="k">${esc(f.stdrYear)}년 공시가격 (${esc(f.stdrYear)}.1.1 기준)</div>
+      <div class="v">${won(p)}</div>
+      <div class="s">${ch == null ? '작년 자료 없음' : `작년 ${won(+prev.pblntfPc)} 대비 <span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(1)}%</span>`}</div>
+    </div>
+    <div class="kpis">
+      <div><div class="k">전용면적</div><div class="v">${(+f.prvuseAr).toFixed(2)}㎡ <small>(${pyeong(+f.prvuseAr)}평)</small></div></div>
+      <div><div class="k">층</div><div class="v">${esc(f.floorNm)}층</div></div>
+      <div><div class="k">구분</div><div class="v">${esc(f.aphusSeCodeNm || '-')}</div></div>
+    </div>
+    <div class="hug">
+      <div class="t">HUG 전세보증 가입 가능 한도 (참고)</div>
+      <div class="v">${won(hug)}</div>
+      <div class="line"><span>주택가격 인정액 (공시가격 × 140%)</span><b>${won(Math.floor(p * 1.4 / 1e4) * 1e4)}</b></div>
+      <div class="line"><span>전세가율 90% 적용 (공시가격 × 126%)</span><b>${won(hugRaw)}</b></div>
+      <div class="line"><span>보증금 상한 (${metro ? '수도권' : '수도권 외'})</span><b>${won(cap)}</b></div>
+      <p class="note">전세보증금 + 선순위 채권(근저당 등)이 이 금액 이하여야 가입할 수 있습니다. 선순위 채권이 있으면 그만큼 전세금 한도가 줄어듭니다. 실제 가입 가능 여부는 HUG·은행 심사에 따릅니다.</p>
+    </div>
+    ${rows.length > 1 ? `<h2 style="margin:16px 0 6px">연도별 공시가격</h2><div class="tw"><table><thead><tr><th>연도</th><th>공시가격</th><th>전년 대비</th></tr></thead><tbody>` +
+      rows.map((x, i) => { const n = rows[i + 1], c = n && +n.stdrYear === x.stdrYear - 1 ? (+x.pblntfPc / +n.pblntfPc - 1) * 100 : null;
+        return `<tr><td>${esc(x.stdrYear)}년</td><td>${won(+x.pblntfPc)}</td><td>${c == null ? '-' : (Math.abs(c) < .05 ? '0.0%' : `<span class="${c > 0 ? 'up' : 'down'}">${c > 0 ? '+' : ''}${c.toFixed(1)}%</span>`)}</td></tr>`; }).join('') + '</tbody></table></div>' : ''}
+    <p class="note">자료 갱신일: ${esc(f.lastUpdtDt || '-')} · 국토교통부 공동주택가격</p>`;
+  $('#stepRes').hidden = false;
+  $('#stepRes').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('#fFind').onsubmit = e => { e.preventDefault(); $('#q').blur(); find($('#q').value.trim()); };
+$('#fUnit').onsubmit = e => { e.preventDefault(); unit(); };
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('#q').value = b.dataset.q; find(b.dataset.q); });
+})();
+</script>
+</body>
+</html>
