@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T16:55:37.922Z",
+ "updated": "2026-12-09T00:20:32.497Z",
  "data": {
   "mort": {
    "variable": {
@@ -19,7 +19,7 @@
       "term": 12
      },
      "shinhan": {
-      "rate": 4.94,
+      "rate": 4.93,
       "fee": 0.69,
       "idx": "bond",
       "term": 6
@@ -84,23 +84,23 @@
       "fee": 0.75
      },
      "woori": {
-      "rate": 5.43,
+      "rate": 5.39,
       "fee": 0.93
      },
      "shinhan": {
-      "rate": 4.87,
+      "rate": 4.83,
       "fee": 0.69
      },
      "hana": {
-      "rate": 4.91,
+      "rate": 4.87,
       "fee": 0.78
      },
      "ibk": {
-      "rate": 5.18,
+      "rate": 5.15,
       "fee": 0.61
      },
      "nh": {
-      "rate": 4.96,
+      "rate": 4.95,
       "fee": 0.93
      }
     }
@@ -124,13 +124,13 @@
       "term": 12
      },
      "shinhan": {
-      "rate": 4.79,
+      "rate": 4.78,
       "fee": 0.43,
       "idx": "bond",
       "term": 6
      },
      "hana": {
-      "rate": 4.57,
+      "rate": 4.56,
       "fee": 0.59,
       "idx": "cofixNewBal",
       "term": 6
@@ -156,15 +156,15 @@
       "fee": 0.96
      },
      "woori": {
-      "rate": 5.51,
+      "rate": 5.48,
       "fee": 0.76
      },
      "shinhan": {
-      "rate": 4.67,
+      "rate": 4.64,
       "fee": 0.85
      },
      "hana": {
-      "rate": 4.86,
+      "rate": 4.84,
       "fee": 0.59
      },
      "ibk": {},
@@ -191,13 +191,13 @@
       "term": 12
      },
      "shinhan": {
-      "rate": 4.78,
+      "rate": 4.77,
       "fee": 0.43,
       "idx": "bond",
       "term": 6
      },
      "hana": {
-      "rate": 4.64,
+      "rate": 4.63,
       "fee": 0.59,
       "idx": "cofixNew",
       "term": 6
@@ -225,11 +225,11 @@
       "fee": 0.96
      },
      "woori": {
-      "rate": 5.61,
+      "rate": 5.58,
       "fee": 0.76
      },
      "shinhan": {
-      "rate": 4.56,
+      "rate": 4.53,
       "fee": 0.85
      },
      "hana": {
@@ -259,13 +259,13 @@
       "term": 12
      },
      "shinhan": {
-      "rate": 4.9,
+      "rate": 4.89,
       "fee": 0.43,
       "idx": "bond",
       "term": 6
      },
      "hana": {
-      "rate": 4.79,
+      "rate": 4.78,
       "fee": 0.59,
       "idx": "cofixNew",
       "term": 6
@@ -293,15 +293,15 @@
       "fee": 0.96
      },
      "woori": {
-      "rate": 5.52,
+      "rate": 5.49,
       "fee": 0.76
      },
      "shinhan": {
-      "rate": 4.67,
+      "rate": 4.64,
       "fee": 0.85
      },
      "hana": {
-      "rate": 5.13,
+      "rate": 5.11,
       "fee": 0.59
      },
      "ibk": {},
