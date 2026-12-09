@@ -731,7 +731,8 @@ let toastLater = '';
  *  · 주담대 "매매": 변동 = 그 은행 변동 주기(term) 칸 우선, 비었으면 3개월→6개월→1년 중 첫 값 · 주기 = 5년주기 · 혼합 = 5년혼합
  *  · 전세 hf/hug/sgi: 변동 = 같은 규칙 · 고정 = 2년
  *  · 소수 셋째 자리 버림 · 취급중단(stop) 은행은 건너뜀 · 바꾸는 것은 금리와 기준일만 (수수료·기준금리 종류·주기는 rates.json 그대로)
- *  · feed 의 그 은행 기준일이 rates.json 기준일보다 예전이면 건너뜀 · 불러오기 실패하면 rates.json 금리 그대로 */
+ *  · feed 의 그 은행 기준일이 rates.json 기준일보다 예전이면 건너뜀 · 불러오기 실패하면 rates.json 금리 그대로
+ *  · 관리자 화면에서 직접 입력한 유형은 입력 시각(at)을 남김 → 버튼(feed.updated)보다 나중이면 직접 입력이 이김 */
 const RATE_FEED = 'https://dangolwebno1-bit.github.io/rate_page/feed.json';
 const FEED_MAP = {
   mort: { variable: ['', 'V'], periodic: ['', '5년주기'], mixed: ['', '5년혼합'] },
@@ -747,6 +748,7 @@ async function applyFeed() {
   for (const prod in FEED_MAP) for (const t in FEED_MAP[prod]) {
     const [g, col] = FEED_MAP[prod][t], set = DATA[prod] && DATA[prod][t];
     if (!set || !set.banks) continue;
+    if (set.at && f.updated && set.at > f.updated) continue;   // 관리자 화면에서 버튼보다 나중에 직접 입력한 유형은 그대로 (나중에 넣은 것이 이김)
     const was = set.sample ? '' : (set.asof || '');
     let asof = was;
     for (const id in f[prod] || {}) {
@@ -1116,7 +1118,7 @@ function collect() {
 }
 function stash() {
   const prod = prodNow(), all = collect();
-  for (const t in all) { const cur = DATA[prod][t], asof = asofFor(cur, all[t]); if (!sameSet(cur, all[t], asof)) { TOUCH.types.add(prod + '.' + t); DATA[prod][t] = { sample: false, asof, banks: all[t] }; dirty = true; } }
+  for (const t in all) { const cur = DATA[prod][t], asof = asofFor(cur, all[t]); if (!sameSet(cur, all[t], asof)) { TOUCH.types.add(prod + '.' + t); DATA[prod][t] = { sample: false, asof, at: new Date().toISOString(), banks: all[t] }; dirty = true; } }
 }
 function updCalc() {
   const prod = prodNow();
@@ -1216,7 +1218,7 @@ $('#edSave').onclick = async () => {
   BANKS.forEach(b => PREFS[prod][b.id] = prefs[b.id]);
   const force = Object.keys(all).every(t => { const c = DATA[prod][t]; return c && !c.sample && JSON.stringify(c.banks) === JSON.stringify(all[t]); });
   const prev = {}, wasTouched = new Set(TOUCH.types);
-  for (const t in all) { const cur = DATA[prod][t], asof = asofFor(cur, all[t], force); prev[t] = cur; if (!sameSet(cur, all[t], asof)) TOUCH.types.add(prod + '.' + t); DATA[prod][t] = { sample: false, asof, banks: all[t] }; }
+  for (const t in all) { const cur = DATA[prod][t], asof = asofFor(cur, all[t], force); prev[t] = cur; const same = sameSet(cur, all[t], asof); if (!same) TOUCH.types.add(prod + '.' + t); DATA[prod][t] = { sample: false, asof, at: same ? (cur && cur.at) : new Date().toISOString(), banks: all[t] }; if (!DATA[prod][t].at) delete DATA[prod][t].at; }
   const btn = $('#edSave'); btn.disabled = true; btn.textContent = '저장 중…';
   try { const msg = await publish(); dirty = false; $('#ed').close(); render(); toast(msg); }
   catch (err) { for (const t in prev) DATA[prod][t] = prev[t]; TOUCH.types.clear(); wasTouched.forEach(k => TOUCH.types.add(k)); $('#edMsg').textContent = err.message; }
