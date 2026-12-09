@@ -366,8 +366,6 @@ tr.bind td{background:var(--brand-weak)}
 dialog{border-radius:10px}
 .dlg-head button,.btn{border-radius:6px}
 .mbar-in button{border-radius:6px}
-/* 상담저장(고객관리 연동): 결과공유 왼쪽 · 결과공유와 같은 초록 */
-.mbar-in #csSaveBar:not([hidden])+#btnPdf{margin-left:0}
 @media (max-width:400px){.mbar-in{gap:10px}.mbar-in button{padding:11px 12px}}
 /* v74 머리글 · 탭 · 하단 줄 */
 .top-in{gap:0 12px}
@@ -1002,7 +1000,6 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 <div class="mbar" id="mbar"><div class="mbar-in">
   <div><span id="mbK">스트레스 DSR</span><b id="mbV">—</b></div>
   <div><span>최대 가능금액</span><b id="mbM">—</b></div>
-  <button type="button" id="csSaveBar" hidden>상담저장</button>
   <button type="button" id="btnPdf">결과공유</button>
 </div></div>
 
@@ -1123,7 +1120,6 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
   <div class="dlg-head"><h2 id="pdfTitle">결과 공유</h2><button type="button" data-pclose aria-label="닫기">×</button></div>
   <div class="dlg-body"><p class="pdf-msg" id="pdfMsg"></p></div>
   <div class="dlg-foot">
-    <button type="button" class="btn" id="csSave" hidden>고객관리에 저장</button>
     <button type="button" class="btn" id="pdfSave">PDF 저장</button>
     <button type="button" class="btn" id="imgSave" hidden>이미지 저장</button>
     <button type="button" class="btn primary" id="pdfShare">PDF로 공유</button>
@@ -2281,10 +2277,10 @@ renderLoans();
 // 다른 브라우저에서 넘어온 입력 내용 되살리기
 let RESTORED = false;
 const DRAFT_KEY = 'dsrDraft';
-const URLQ = new URLSearchParams(location.search), FROM_CS = URLQ.get('from') === 'cs';
+const URLQ = new URLSearchParams(location.search);
 { const q = URLQ.get('s');
   if (q) { try { restoreState(JSON.parse(unb64u(q))); RESTORED = true; } catch (e) {} }
-  if (q || URLQ.has('cspro')) history.replaceState(history.state, '', location.pathname);
+  if (q || URLQ.has('cspro') || URLQ.has('from')) history.replaceState(history.state, '', location.pathname);
   // 같은 창에서 은행금리비교·규정집 등 다른 페이지에 갔다 돌아와도 입력 내용 유지
   // (sessionStorage: 이 창(탭)을 닫으면 지워짐 · 다른 사람 기기에 고객 정보가 남지 않도록)
   else { try { const d = sessionStorage.getItem(DRAFT_KEY); if (d) restoreState(JSON.parse(d)); } catch (e) {} } }
@@ -2496,38 +2492,10 @@ $('#pdfPrint').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 120000);
 };
 $$('[data-pclose]').forEach(b => b.onclick = () => $('#pdfDlg').close());
-/* ---------- 고객관리(cs_pro) 연동: 이 기기에서 ?cspro=<주소> 로 한 번 열어 둔 경우에만 버튼이 보임 ----------
-   [고객관리에 저장] → 고객관리 앱 /dsr-import?d=… 를 새 창으로 열어 입력값(s)과 결과 요약을 넘김
-   고객관리 앱의 [계산기로 열기] → 이 계산기 ?s=…&from=cs 로 열림 (PDF 창은 띄우지 않음) */
-const CS_KEY = 'csproUrl';
-{ const q = URLQ.get('cspro');
-  if (q !== null) try { if (q) localStorage.setItem(CS_KEY, q.endsWith('/') ? q : q + '/'); else localStorage.removeItem(CS_KEY); } catch (e) {} }
-// 관리자 기기(은행금리 관리자 토큰이 있는 기기)는 따로 설정하지 않아도 이 사이트의 /cs/ 고객관리로 연결
-const csUrl = () => { try { return localStorage.getItem(CS_KEY) || (adminToken() ? location.origin + '/cs/' : ''); } catch (e) { return ''; } };
-$('#csSave').hidden = $('#csSaveBar').hidden = !csUrl();
-// 상담저장에 함께 넘길 자세한 내용: 화면의 결과 보고서(상담 조건 · 비율 · 최대 금액)와 기존 대출 목록을 [구역, 항목, 값] 으로
-function csItems() {
-  const t = el => (el?.textContent || '').replace(/\s+/g, ' ').trim(), out = [];
-  const R = $('#results');
-  R.querySelectorAll('.cond > div').forEach(d => out.push(['상담 조건', t(d.querySelector('dt')), t(d.querySelector('dd'))]));
-  if (loans.length) loans.forEach((l, i) => {
-    const left = l.type === 'direct' ? (l.months ? l.months + '개월' : '') : l.type === 'mort' && l.years ? l.years + '년' : ''; // 잔여기간은 주담대·할부만 입력
-    out.push(['기존 대출', `${i + 1}. ${LOAN_TYPES[l.type] || l.type}`, [l.amt ? korMan(num(l.amt)) : '', l.rate ? l.rate + '%' : '', left ? '잔여 ' + left : ''].filter(Boolean).join(' · ')]);
-  });
-  R.querySelectorAll('.kpi').forEach(k => out.push(['결과', t(k.querySelector('.k')), [t(k.querySelector('.v')), t(k.querySelector('.s'))].filter(Boolean).join(' · ')]));
-  R.querySelectorAll('.amount > div').forEach(d => out.push(['결과', t(d.querySelector('small')), [t(d.querySelector('strong')), t(d.querySelector('em'))].filter(Boolean).join(' · ')]));
-  const al = R.querySelector('.alert'); if (al) out.push(['결과', '주의', t(al)]);
-  return out.filter(r => r[1] && r[2]);
-}
-$('#csSave').onclick = $('#csSaveBar').onclick = () => {
-  const tabName = $(`.tabs button[data-tab="${tab}"]`)?.textContent.trim() || tab;
-  const sum = { tab: tabName, name: $('#custName').value.trim(), birth: $('#birth').value, date: $('#cdate').value, k: MB.k, v: MB.v, m: MB.m, items: csItems() };
-  const d = b64u(JSON.stringify({ v: 1, s: b64u(JSON.stringify(snapState())), sum, calc: location.origin + location.pathname }));
-  // 고객관리 첫 화면(?p=)으로 열어 앱이 계산 결과 저장 화면으로 이동 (dsr1.co.kr/cs/ 처럼 화면별 파일이 없는 곳에서도 동작)
-  window.open(csUrl() + '?p=' + encodeURIComponent('/dsr-import?d=' + d), '_blank');
-};
-// 크롬으로 넘어온 경우: 입력 내용을 채운 뒤 PDF 창을 바로 띄움 (고객관리에서 연 경우는 제외)
-if (RESTORED && !FROM_CS) setTimeout(() => { const n = $('#noticeDlg'); if (n.open) n.close(); $('#btnPdf').click(); }, 500);
+// 예전 고객관리(cs_pro) 연동에서 이 기기에 남긴 주소 지우기 (연동은 없앰)
+try { localStorage.removeItem('csproUrl'); } catch (e) {}
+// 크롬으로 넘어온 경우: 입력 내용을 채운 뒤 PDF 창을 바로 띄움
+if (RESTORED) setTimeout(() => { const n = $('#noticeDlg'); if (n.open) n.close(); $('#btnPdf').click(); }, 500);
 /* ---------- 말로 입력: 말(또는 직접 쓴 글)에서 이름·생년월일·소득·대출을 찾아 입력칸에 넣기 ----------
    음성 → 글자는 브라우저 음성인식(크롬: Google · 사파리: Apple)이 바꾸고, 글자 분석은 이 기기 안에서만 함 */
 (() => {
