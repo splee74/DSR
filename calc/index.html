@@ -65,12 +65,13 @@ p.foot{font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.7}
   </div>
   <!-- 시험 중인 계산기: 관리자 기기에서만 보임 -->
   <a class="test-tile" id="tGongsi" href="gongsi.html?from=list" hidden><b>공동주택 공시가격 조회</b><small>동·호별 공시가격 · 전세보증 한도 · 관리자 시험 중</small></a>
+  <a class="test-tile" id="tSilga" href="silga.html?from=list" hidden><b>아파트 실거래가 조회</b><small>매매 · 전월세 실거래 · 면적별 추이 · 관리자 시험 중</small></a>
   
 </main>
 <script src="../back.js"></script>
 <script src="../tester-gate.js"></script>
 <script>
-try { if (localStorage.getItem('bankAdminToken')) document.getElementById('tGongsi').hidden = false; } catch (e) {}
+try { if (localStorage.getItem('bankAdminToken')) { document.getElementById('tGongsi').hidden = false; document.getElementById('tSilga').hidden = false; } } catch (e) {}
 // 휴대폰 [뒤로] → 계산기 머리글에서 왔으면 계산기, 아니면 시작 화면
 window.appBack && window.appBack(() => { location.replace(new URLSearchParams(location.search).get('from') === 'calc' ? '../' : '../index.html?home'); });
 </script>
