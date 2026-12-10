@@ -31,16 +31,13 @@ p.foot{font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.7}
 .home{margin-left:auto;display:inline-flex;align-items:center;gap:2px;padding:7px 12px 7px 8px;border-radius:999px;background:var(--brand);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
 .home:hover{background:var(--brand-dark,#02b351)}
 .home+.badge{margin-left:0}
-/* 시작 화면과 같은 아이콘 · 가로 2개씩 5줄 · 아래에 짧은 설명 */
-.icons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px clamp(12px,4vw,24px);max-width:420px;margin:0 auto}
+/* 시작 화면과 같은 아이콘 12개 · 가로 3개씩 4줄 */
+.icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,3.5vw,20px);max-width:480px;margin:0 auto}
 .ic-tile{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 .ic-tile img{display:block;width:100%;height:auto;aspect-ratio:220/288;border-radius:12%/9%;box-shadow:0 3px 10px #0b5d2e2e;transition:transform .15s ease}
 .ic-tile small{font-size:13px;line-height:1.45;color:var(--sub);text-align:center;word-break:keep-all}
 .ic-tile:hover img{transform:translateY(-3px)}
 .ic-tile:active img{transform:scale(.96)}
-.test-tile{display:block;max-width:420px;margin:22px auto 0;padding:14px 16px;border:1.5px dashed #f0b23c;border-radius:16px;background:var(--card);color:inherit;text-decoration:none}
-.test-tile[hidden]{display:none}
-.test-tile b{display:block;font-size:15px}.test-tile small{color:var(--muted);font-size:12.5px}
 .ic-tile:focus-visible{outline:3px solid var(--brand);outline-offset:4px;border-radius:12px}
 </style>
 </head>
@@ -52,26 +49,24 @@ p.foot{font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.7}
 </div></header>
 <main>
   <div class="icons">
-    <a class="ic-tile" href="loan.html?from=list" aria-label="대출이자 계산기 · 월 상환액 · 총이자 · 상환 스케줄"><img src="img/i01.webp" alt="" width="220" height="288" decoding="async"><small>월 상환액 · 총이자 · 상환 스케줄</small></a>
-    <a class="ic-tile" href="prepay.html?from=list" aria-label="중도상환수수료 계산기 · 수수료 · 갈아타기 이득 비교"><img src="img/i02.webp" alt="" width="220" height="288" decoding="async"><small>수수료 · 갈아타기 이득 비교</small></a>
-    <a class="ic-tile" href="rent.html?from=list" aria-label="전월세 전환 계산기 · 전세↔월세 · 보증금 조정 · 전환율"><img src="img/i03.webp" alt="" width="220" height="288" decoding="async"><small>전세↔월세 · 보증금 조정 · 전환율</small></a>
-    <a class="ic-tile" href="broker.html?from=list" aria-label="중개보수 계산기 · 부동산 복비 · 법정 상한 요율"><img src="img/i04.webp" alt="" width="220" height="288" decoding="async"><small>부동산 복비 · 법정 상한 요율</small></a>
-    <a class="ic-tile" href="saving.html?from=list" aria-label="예·적금 이자 계산기 · 세후 이자 · 만기 수령액 · 목표 금액"><img src="img/i05.webp" alt="" width="220" height="288" decoding="async"><small>세후 이자 · 만기 수령액 · 목표 금액</small></a>
-    <a class="ic-tile" href="acqtax.html?from=list" aria-label="취득세 계산기 · 주택 매매 · 다주택 중과 · 생애최초"><img src="img/i06.webp" alt="" width="220" height="288" decoding="async"><small>주택 매매 · 다주택 중과 · 생애최초</small></a>
-    <a class="ic-tile" href="salary.html?from=list" aria-label="연봉 실수령액 계산기 · 4대보험 · 소득세 · 월 실수령"><img src="img/i07.webp" alt="" width="220" height="288" decoding="async"><small>4대보험 · 소득세 · 월 실수령</small></a>
-    <a class="ic-tile" href="area.html?from=list" aria-label="평수 변환 계산기 · ㎡ ↔ 평 · 전용 ↔ 공급평형"><img src="img/i08.webp" alt="" width="220" height="288" decoding="async"><small>㎡ ↔ 평 · 전용 ↔ 공급평형</small></a>
-    <a class="ic-tile" href="apply.html?from=list" aria-label="청약 가점 계산기 · 무주택 · 부양가족 · 통장 (84점)"><img src="img/i09.webp" alt="" width="220" height="288" decoding="async"><small>무주택 · 부양가족 · 통장 (84점)</small></a>
-    <a class="ic-tile" href="date.html?from=list" aria-label="날짜 계산 계산기 · D-day · 만 나이 · 임대차 만기"><img src="img/i10.webp" alt="" width="220" height="288" decoding="async"><small>D-day · 만 나이 · 임대차 만기</small></a>
+    <a class="ic-tile" href="silga.html?from=list" aria-label="아파트 실거래가 조회 · 매매 · 전월세 실거래"><img src="img/i11.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="gongsi.html?from=list" aria-label="공동주택 공시가격 조회 · 동·호별 공시가격 · 전세보증 한도"><img src="img/i12.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="loan.html?from=list" aria-label="대출이자 계산기 · 월 상환액 · 총이자 · 상환 스케줄"><img src="img/i01.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="prepay.html?from=list" aria-label="중도상환수수료 계산기 · 수수료 · 갈아타기 이득 비교"><img src="img/i02.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="rent.html?from=list" aria-label="전월세 전환 계산기 · 전세↔월세 · 보증금 조정 · 전환율"><img src="img/i03.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="broker.html?from=list" aria-label="중개보수 계산기 · 부동산 복비 · 법정 상한 요율"><img src="img/i04.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="saving.html?from=list" aria-label="예·적금 이자 계산기 · 세후 이자 · 만기 수령액 · 목표 금액"><img src="img/i05.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="acqtax.html?from=list" aria-label="취득세 계산기 · 주택 매매 · 다주택 중과 · 생애최초"><img src="img/i06.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="salary.html?from=list" aria-label="연봉 실수령액 계산기 · 4대보험 · 소득세 · 월 실수령"><img src="img/i07.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="area.html?from=list" aria-label="평수 변환 계산기 · ㎡ ↔ 평 · 전용 ↔ 공급평형"><img src="img/i08.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="apply.html?from=list" aria-label="청약 가점 계산기 · 무주택 · 부양가족 · 통장 (84점)"><img src="img/i09.webp" alt="" width="220" height="288" decoding="async"></a>
+    <a class="ic-tile" href="date.html?from=list" aria-label="날짜 계산 계산기 · D-day · 만 나이 · 임대차 만기"><img src="img/i10.webp" alt="" width="220" height="288" decoding="async"></a>
   </div>
-  <!-- 시험 중인 계산기: 관리자 기기에서만 보임 -->
-  <a class="test-tile" id="tGongsi" href="gongsi.html?from=list" hidden><b>공동주택 공시가격 조회</b><small>동·호별 공시가격 · 전세보증 한도</small></a>
-  <a class="test-tile" id="tSilga" href="silga.html?from=list" hidden><b>아파트 실거래가 조회</b><small>매매 · 전월세 실거래 · 면적별 추이</small></a>
   
 </main>
 <script src="../back.js"></script>
 <script src="../tester-gate.js"></script>
 <script>
-try { if (localStorage.getItem('bankAdminToken')) { document.getElementById('tGongsi').hidden = false; document.getElementById('tSilga').hidden = false; } } catch (e) {}
 // 휴대폰 [뒤로] → 계산기 머리글에서 왔으면 계산기, 아니면 시작 화면
 window.appBack && window.appBack(() => { location.replace(new URLSearchParams(location.search).get('from') === 'calc' ? '../' : '../index.html?home'); });
 </script>
