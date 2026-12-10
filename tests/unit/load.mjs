@@ -11,7 +11,9 @@ export function loadIndex() {
   const a = html.indexOf('const DEFAULTS = {');
   const b = html.indexOf('function loanRowHTML(');
   if (a < 0 || b < 0) throw new Error('index.html 구조가 바뀌어 계산 함수를 찾지 못함');
-  const code = html.slice(a, b) + '\n;({ DEFAULTS, S, num, korMan, won, pct, escA, equalPay, annualPay, dsrPay, graceOf, graceDeemed, schedule, loanCalc });';
+  const c = html.indexOf('const FIX_YEARS = '), d = html.indexOf('// 수도권·규제지역은 만기 상한');
+  if (c < 0 || d < 0) throw new Error('index.html 구조가 바뀌어 스트레스 함수를 찾지 못함');
+  const code = html.slice(a, b) + html.slice(c, d) + '\n;({ DEFAULTS, S, num, korMan, won, pct, escA, equalPay, annualPay, dsrPay, graceOf, graceDeemed, schedule, loanCalc, stressOf });';
   return vm.runInNewContext(code, { console });
 }
 

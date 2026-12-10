@@ -109,3 +109,22 @@ test('HTML 이스케이프', () => {
   assert.equal(C.escA('"><img src=x onerror=alert(1)>'), '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;');
   assert.equal(C.escA(null), '');
 });
+
+// 금융위 3단계 스트레스 DSR 시행방안(2025.5.20) <표3> · 고정기간 5년 ÷ 만기 비중별 적용비율
+test('혼합형·주기형 스트레스: 고정 5년 ÷ 만기 비중에 따라 적용비율이 바뀜 (수도권 3.0 · 지방 0.75)', () => {
+  const S3 = 3.0, S2 = 0.75;   // 수도권·규제지역 하한 3.0%p, 지방 2단계 0.75%p
+  const cases = [
+    // [만기, 수도권 혼합, 수도권 주기, 지방 혼합, 지방 주기]
+    [30, S3 * .8, S3 * .4, S2 * .6, S2 * .3],   // 16.7% → 30% 미만
+    [15, S3 * .6, S3 * .3, S2 * .4, S2 * .2],   // 33% → 30~50%
+    [10, S3 * .4, S3 * .2, S2 * .2, S2 * .1],   // 50% → 50~70%
+    [7, 0, 0, 0, 0]                              // 71% → 70% 이상 미적용
+  ];
+  for (const [y, mm, mp, lm, lp] of cases) {
+    approx(C.stressOf('mixed', false, y), mm, `수도권 혼합 ${y}년`);
+    approx(C.stressOf('periodic', false, y), mp, `수도권 주기 ${y}년`);
+    approx(C.stressOf('mixed', true, y), lm, `지방 혼합 ${y}년`);
+    approx(C.stressOf('periodic', true, y), lp, `지방 주기 ${y}년`);
+    approx(C.stressOf('variable', false, y), S3, `변동 ${y}년`);
+  }
+});

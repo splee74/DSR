@@ -1148,7 +1148,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const APP_VERSION = 'v156';   // sw.js 의 VERSION 과 같이 올릴 것
+const APP_VERSION = 'v157';   // sw.js 의 VERSION 과 같이 올릴 것
 document.querySelectorAll('.app-ver').forEach(el => el.textContent = APP_VERSION);
 
 /* ---------- 규제 기본값 (⚙ 규제설정에서 수정 가능) ---------- */
@@ -1156,12 +1156,12 @@ const DEFAULTS = {
   ltv:    { metro: 70, reg: 40, local: 70, first: 70, firstLocal: 80, seomin: 60, multiLocal: 60 },
   seomin: { price: 80000, income: 9000 },
   stress: { variable: 3.0, mixed: 2.4, periodic: 1.2, jeonse: 1.5 },
-  stressLocal: { variable: 0.75, mixed: 0.6, periodic: 0.3 },   // 지방 주담대 스트레스 (수도권·규제지역은 위 값)
+  stressLocal: { variable: 0.75, mixed: 0.45, periodic: 0.225 },   // 지방 주담대 스트레스 (2단계 비율: 0.75 × 60% · 30%) · 수도권·규제지역은 위 값
   term:   { capMax: 30 },                                       // 수도권·규제지역 주담대 만기 상한(년)
   dsr:    { bank1: 40, bank2: 50 },
   dti:    { metro: 60, reg: 40, local: 60 },
   cap:    { on: { metro: true, reg: true, local: false }, t1: 150000, c1: 60000, t2: 250000, c2: 40000, c3: 20000 },
-  deem:   { credit: 5, nonhouse: 10, office: 8, midpay: 25, guar: 10, secur: 8 },
+  deem:   { credit: 5, nonhouse: 8, office: 8, midpay: 25, guar: 10, secur: 8 },
   jeonse: { ratio: 80, dti: 40, dsr: 40, capOne: 20000, capMember: 50000, capSgi: 50000, capHug: 40000 },   // capSgi·capHug: 보증기관별 최대 한도
   inc:    { cardRate: 40.9, cardPct: 90, cardCap: 5000, npsRate: 9.5, nhisRate: 3.595, recogPct: 95, mixCap: 5000 },   // mixCap: 인정·신고소득이 들어간 소득 합계 상한
   debt:   { otherRate: 5.52 },
@@ -1396,7 +1396,15 @@ function buildSegs() {
     · 만기일시상환이므로 DSR·DTI 모두 <b>연 이자</b>만 반영 (DTI: 신규 전세대출은 실제 금리, 기존 기타부채는 추정금리)`;
 }
 // 지역별 스트레스 가산금리: 수도권·규제지역 / 지방
-const stressOf = (rtype, local) => (local ? S.stressLocal : S.stress)[rtype];
+// 혼합형·주기형은 [고정기간(5년) ÷ 만기] 비중에 따라 적용비율이 낮아짐 (금융위 3단계 스트레스 DSR 시행방안 2025.5.20 <표3>)
+//  · 설정값(혼합·주기)은 '30% 미만' 칸(예: 30년 만기 5~9년 고정) 기준 → 비중이 커지면 아래 배수를 곱함
+//  · 30%미만 / 30~50% / 50~70% / 70% 이상 · 3단계: 혼합 80·60·40·0%, 주기 40·30·20·0% · 2단계(지방): 혼합 60·40·20·0%, 주기 30·20·10·0%
+const FIX_YEARS = 5;
+const shareCol = years => { const r = FIX_YEARS / (+years || 30); return r < 0.3 ? 0 : r < 0.5 ? 1 : r < 0.7 ? 2 : 3; };
+const SHARE_X = { s3: [1, 0.75, 0.5, 0], s2: [1, 2 / 3, 1 / 3, 0] };
+const shareX = (rtype, years, local) => rtype === 'variable' ? 1 : SHARE_X[local ? 's2' : 's3'][shareCol(years)];
+const r3 = v => Math.round(v * 1000) / 1000;
+const stressOf = (rtype, local, years) => r3((local ? S.stressLocal : S.stress)[rtype] * shareX(rtype, years, local));
 // 수도권·규제지역은 만기 상한(기본 30년), 지방은 40년까지
 function syncYears(sel, local, exc) {
   const max = exc ? num(S.exc.term) || 40 : local ? 40 : num(S.term.capMax) || 30, cur = +sel.value || 30;
@@ -1659,7 +1667,7 @@ function renderMort() {
   // 규제 예외 단지(경과규정): 수도권·규제지역만 · 금액 상한 없음 · 규제 전 LTV · 규제 전 스트레스 · 만기 40년
   const exc = $('#mExc').checked && region !== 'local';
   const excKey = region === 'reg' ? $('input[name=mExcReg]:checked').value : 'metro';
-  const stressAll = k => exc ? S.exc.stress[k] : stressOf(k, region === 'local');
+  const stressAll = k => exc ? r3(S.exc.stress[k] * shareX(k, years, false)) : stressOf(k, region === 'local', years);
   const add = stressAll(rtype), sRate = rate + add;
 
   const newA = dsrPay(L, rate, years, method, grace);
@@ -1767,7 +1775,7 @@ function renderMort() {
         <span><b>스트레스 (${RTYPES[rtype]})</b>${fx(add)}%p</span><i>=</i>
         <span class="res"><b>DSR 산정금리</b>${sRate.toFixed(2)}%</span>
       </div>
-      <div class="legend">${Object.entries(RTYPES).map(([k, v]) => `<span class="${k === rtype ? 'on' : ''}">${v} ${stressAll(k)}%</span>`).join('')}${region === 'local' ? '<span>지방 기준</span>' : exc ? '<span>규제 예외 단지</span>' : ''}</div>
+      <div class="legend">${Object.entries(RTYPES).map(([k, v]) => `<span class="${k === rtype ? 'on' : ''}">${v} ${stressAll(k)}%</span>`).join('')}${region === 'local' ? '<span>지방 기준</span>' : exc ? '<span>규제 예외 단지</span>' : ''}${shareCol(years) ? `<span>고정 ${FIX_YEARS}년 ÷ 만기 ${years}년 = ${Math.round(FIX_YEARS / years * 100)}% → 혼합·주기 적용비율 낮춤</span>` : ''}</div>
       <dl class="kv">
         <dt>DSR 산정 연 원리금 (신규)</dt><dd>${korMan(newS)}</dd>
         <dt>기존 대출 연 원리금</dt><dd>${korMan(ex.dsr)}</dd>
@@ -1866,7 +1874,7 @@ function renderEquity() {
   }
   const { price, senior, L, rate, years, rtype, method, grace } = e;
   const mName = method === 'equal' ? '원리금균등' : '원금균등', gText = graceText(grace, years);
-  const add = stressOf(rtype, e.region === 'local'), sRate = rate + add;
+  const add = stressOf(rtype, e.region === 'local', years), sRate = rate + add;
   const newS = dsrPay(L, sRate, years, method, grace), newA = annualPay(L, rate, years - grace, method);
   const SDSR = inc ? (newS + ex.dsr) / inc * 100 : NaN;
   const prior = senior + e.next;                                   // LTV 계산 시 먼저 빼는 금액 (유지 대출 + 후속세입자 보증금)
