@@ -1,0 +1,11 @@
+{
+  "name": "dsr-tests",
+  "private": true,
+  "description": "DSR 계산기 자동 테스트 (배포와 무관 · 이 폴더에서 npm test)",
+  "scripts": {
+    "test": "node --test \"unit/*.test.mjs\" && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
+}

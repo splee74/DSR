@@ -1,0 +1,102 @@
+// 웹 화면 자동 테스트: 페이지 열림 · 화면 넘침 · 계산 결과 · 이상 입력 · 보안(?s= 링크)
+import { test, expect } from '@playwright/test';
+
+const PAGES = ['index.html', 'bank.html', 'idscan.html', 'rules.html', 'policy.html', 'privacy.html',
+  'calc/index.html', 'calc/loan.html', 'calc/prepay.html', 'calc/rent.html', 'calc/broker.html', 'calc/saving.html',
+  'calc/acqtax.html', 'calc/salary.html', 'calc/area.html', 'calc/apply.html', 'calc/date.html', 'calc/gongsi.html', 'calc/silga.html'];
+const BAD = /\bNaN\b|\bundefined\b|Infinity|\[object Object\]/;
+
+// 시작 화면·공지 창은 건너뜀 (sessionStorage)
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => { try { sessionStorage.setItem('splashSeen', '1'); } catch (e) {} });
+});
+const closeDialogs = page => page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+const visibleText = page => page.evaluate(() => document.body.innerText);
+
+for (const p of PAGES) {
+  test(`열림 · 스크립트 오류 없음 · 가로 넘침 없음: ${p}`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(p);
+    await page.waitForLoadState('networkidle').catch(() => {});
+    await closeDialogs(page);
+    expect(errors, '스크립트 오류').toEqual([]);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over, '가로 스크롤(px)').toBeLessThanOrEqual(1);
+    expect(await visibleText(page)).not.toMatch(BAD);
+  });
+}
+
+// 원리금균등 월 상환액 (테스트 안에서 따로 계산)
+const pmt = (L, pctYear, n) => { const r = pctYear / 1200; return r ? L * r * (1 + r) ** n / ((1 + r) ** n - 1) : L / n; };
+
+test('주택구입자금: 스트레스 DSR 값이 공식 계산과 같음 (수도권·변동·원리금균등·30년)', async ({ page }) => {
+  await page.goto('index.html');
+  await closeDialogs(page);
+  await page.check('input[name=mRegion][value=metro]', { force: true });
+  await page.check('input[name=mRtype][value=variable]', { force: true });
+  await page.check('input[name=mMethod][value=equal]', { force: true });
+  await page.selectOption('#mYears', '30');
+  await page.fill('#income', '6000');
+  await page.fill('#mPrice', '100000');
+  await page.fill('#mAmt', '40000');
+  await page.fill('#mRate', '4');
+  await page.locator('#mRate').dispatchEvent('input');
+  const stress = await page.evaluate(() => S.stress.variable);
+  const expected = pmt(40000, 4 + stress, 360) * 12 / 6000 * 100;
+  const txt = await page.locator('#results').innerText();
+  expect(txt).toContain(expected.toFixed(2) + '%');
+  // 월 상환 예정표 1회차는 실제 금리(4%) 기준
+  const first = Math.round(pmt(40000, 4, 360) * 10000).toLocaleString() + '원';
+  expect(txt).toContain(first);
+  expect(txt).not.toMatch(BAD);
+});
+
+test('주택구입자금: 이상 입력(빈칸·0·음수·문자·아주 큰 수)에도 NaN·Infinity 가 보이지 않음', async ({ page }) => {
+  await page.goto('index.html');
+  await closeDialogs(page);
+  const cases = [['', '', '', ''], ['0', '0', '0', '0'], ['-5000', '-1', '-1', '-3'], ['abc', 'x', '!', 'e'],
+    ['999999999999', '999999999999', '999999999999', '99'], ['5000', '50000', '30000', '0.001']];
+  for (const [inc, price, amt, rate] of cases) {
+    await page.fill('#income', inc); await page.fill('#mPrice', price); await page.fill('#mAmt', amt);
+    await page.fill('#mRate', /^[\d.-]*$/.test(rate) ? rate : '');
+    await page.locator('#mRate').dispatchEvent('input');
+    const txt = await page.locator('#results').innerText();
+    expect(txt, JSON.stringify([inc, price, amt, rate])).not.toMatch(BAD);
+    expect(txt).not.toMatch(/-\d[\d,]*만원|-\d[\d,]*원/);   // 음수 금액
+  }
+});
+
+test('보안: ?s= 링크에 스크립트를 넣어도 실행되지 않음', async ({ page }) => {
+  let fired = false;
+  page.on('dialog', d => { fired = true; d.dismiss(); });
+  await page.exposeFunction('__pwned', () => { fired = true; });
+  const evil = '"><img src=x onerror="window.__pwned()">';
+  const st = { t: 'mort', v: { custName: '<img src=x onerror="window.__pwned()">' },
+    l: [{ type: 'credit', amt: evil, rate: evil, years: evil, months: evil }, { type: '<script>', amt: '1' }] };
+  const b64u = Buffer.from(JSON.stringify(st), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  await page.goto('index.html?s=' + b64u);
+  await page.waitForTimeout(800);
+  expect(fired, '주입한 스크립트가 실행됨').toBe(false);
+  expect(await page.locator('#results img[src="x"]').count()).toBe(0);
+  // 잘못된 대출 종류는 버리고, 숫자가 아닌 금액은 비움
+  expect(await page.evaluate(() => loans.length)).toBe(1);
+  expect(await page.evaluate(() => loans[0].amt)).toBe('');
+  // 고객명은 글자 그대로 보임
+  expect(await page.locator('#results .rp-meta').innerText()).toContain('<img');
+});
+
+test('계산기 모음: 숫자 칸에 이상값을 넣어도 NaN·Infinity 가 보이지 않음', async ({ page }) => {
+  for (const p of ['calc/loan.html', 'calc/prepay.html', 'calc/rent.html', 'calc/broker.html', 'calc/saving.html',
+    'calc/acqtax.html', 'calc/salary.html', 'calc/area.html', 'calc/apply.html', 'calc/date.html']) {
+    await page.goto(p);
+    for (const v of ['0', '-1', '999999999999', '0.0001', '']) {
+      await page.evaluate(val => {
+        document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=hidden])').forEach(el => {
+          el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      }, v);
+      expect(await visibleText(page), `${p} · 입력 ${JSON.stringify(v)}`).not.toMatch(BAD);
+    }
+  }
+});

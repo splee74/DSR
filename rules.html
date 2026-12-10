@@ -124,7 +124,7 @@ footer{font-size:12.5px;color:var(--muted);padding-block:0 30px}
   const ID = 'G-3KZE8G3CXC';
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { dataLayer.push(arguments); };
-  gtag('js', new Date()); gtag('config', ID);
+  gtag('js', new Date()); gtag('config', ID, { page_location: location.origin + location.pathname });   // 주소 뒤 ?·# 값(입력 내용이 들어갈 수 있음)은 보내지 않음
   const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
   document.head.appendChild(s);
   // 눌린 버튼 이름만 기록

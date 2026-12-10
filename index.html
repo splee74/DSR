@@ -479,7 +479,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
   const ID = 'G-3KZE8G3CXC';
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { dataLayer.push(arguments); };
-  gtag('js', new Date()); gtag('config', ID);
+  gtag('js', new Date()); gtag('config', ID, { page_location: location.origin + location.pathname });   // 주소 뒤 ?·# 값(입력 내용이 들어갈 수 있음)은 보내지 않음
   const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
   document.head.appendChild(s);
   // 눌린 버튼 이름만 기록
@@ -1148,7 +1148,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const APP_VERSION = 'v155';   // sw.js 의 VERSION 과 같이 올릴 것
+const APP_VERSION = 'v156';   // sw.js 의 VERSION 과 같이 올릴 것
 document.querySelectorAll('.app-ver').forEach(el => el.textContent = APP_VERSION);
 
 /* ---------- 규제 기본값 (⚙ 규제설정에서 수정 가능) ---------- */
@@ -1233,7 +1233,10 @@ function setPath(o, p, v) { const ks = p.split('.'), last = ks.pop(); ks.reduce(
 
 /* ---------- 포맷 ---------- */
 const num = v => { const n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
+// 화면(HTML)에 넣는 사용자 입력·주소로 넘어온 값은 반드시 이걸로 감쌈 (?s= 링크로 스크립트가 끼어드는 것 방지)
+const escA = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function korMan(v) {                       // 만원 → "3억 2,000만원"
+  if (Number.isNaN(+v)) return '—';            // 계산할 수 없는 값은 '제한 없음'이 아니라 '—'
   if (!isFinite(v)) return '제한 없음';
   v = Math.floor(v);
   if (v <= 0) return '0원';
@@ -1338,12 +1341,12 @@ function loanRowHTML(l, i) {
   const opts = Object.entries(LOAN_TYPES).map(([k, v]) => `<option value="${k}" ${k === l.type ? 'selected' : ''}>${v}</option>`).join('');
   const f = [];
   f.push(`<div class="field"><label>${l.type === 'minus' ? '한도' : '대출잔액'}</label>
-    <div class="inp"><input class="money" data-i="${i}" data-k="amt" inputmode="numeric" value="${l.amt}" placeholder="0"><span class="u">만원</span></div><div class="hint">${l.amt ? korMan(num(l.amt)) : ''}</div></div>`);
+    <div class="inp"><input class="money" data-i="${i}" data-k="amt" inputmode="numeric" value="${escA(l.amt)}" placeholder="0"><span class="u">만원</span></div><div class="hint">${l.amt ? korMan(num(l.amt)) : ''}</div></div>`);
   f.push(`<div class="field"><label>금리 (실제)</label>
-    <div class="inp"><input type="number" step="0.01" min="0" data-i="${i}" data-k="rate" value="${l.rate}" placeholder="0.00"><span class="u">%</span></div></div>`);
+    <div class="inp"><input type="number" step="0.01" min="0" data-i="${i}" data-k="rate" value="${escA(l.rate)}" placeholder="0.00"><span class="u">%</span></div></div>`);
   if (l.type === 'mort') {
     f.push(`<div class="field"><label>잔여기간</label>
-      <div class="inp"><input type="number" step="1" min="1" max="50" data-i="${i}" data-k="years" value="${l.years}"><span class="u">년</span></div></div>`);
+      <div class="inp"><input type="number" step="1" min="1" max="50" data-i="${i}" data-k="years" value="${escA(l.years)}"><span class="u">년</span></div></div>`);
     f.push(`<div class="field"><label>상환방식</label>
       <div class="inp"><select data-i="${i}" data-k="method">
         <option value="equal" ${l.method === 'equal' ? 'selected' : ''}>원리금균등</option>
@@ -1351,7 +1354,7 @@ function loanRowHTML(l, i) {
   }
   if (l.type === 'direct') {
     f.push(`<div class="field"><label>잔여기간</label>
-      <div class="inp"><input type="number" step="1" min="1" max="120" inputmode="numeric" data-i="${i}" data-k="months" value="${l.months}"><span class="u">개월</span></div></div>`);
+      <div class="inp"><input type="number" step="1" min="1" max="120" inputmode="numeric" data-i="${i}" data-k="months" value="${escA(l.months)}"><span class="u">개월</span></div></div>`);
   }
   return `<div class="loan">
     <div class="loan-top"><div class="inp"><select data-i="${i}" data-k="type">${opts}</select></div>
@@ -1441,7 +1444,7 @@ const sec = (n, title, body, sub = '') => `<section class="rp-sec"><h3><em>${Str
 function reportHead(eyebrow, title) {
   const c = $('#custName').value.trim(), d = $('#cdate').value, age = ageNow();
   return `<div class="rp-head"><div><div class="eyebrow">${eyebrow}</div><h2>${title}</h2></div>
-    <div class="rp-meta">상담일 <b>${d || '-'}</b><br>고객 <b>${c || '________'}</b>${age !== null ? ` (만 ${age}세)` : ''}</div></div>`;
+    <div class="rp-meta">상담일 <b>${escA(d) || '-'}</b><br>고객 <b>${escA(c) || '________'}</b>${age !== null ? ` (만 ${age}세)` : ''}</div></div>`;
 }
 const reportFoot = () => `<div class="rp-foot"><b>※ 참고용, 실제 심사결과와 다를 수 있음</b>
   본 결과는 입력된 정보를 바탕으로 산출한 예상치이며, 금융기관의 실제 심사 기준·소득 인정 방식에 따라 달라질 수 있습니다.</div>`;
@@ -2268,7 +2271,12 @@ function restoreState(st) {
   Object.entries(st.v || {}).forEach(([id, val]) => { const el = document.getElementById(id); if (!el) return; if (el.type === 'checkbox') el.checked = !!val; else el.value = val; });
   $('#spouseOn').onchange({ target: $('#spouseOn') });
   $$('.money').forEach(formatMoney); $$('.won').forEach(formatWon);
-  loans = Array.isArray(st.l) ? st.l : []; renderLoans();
+  // 기존 대출: 정해진 종류·형식만 받음 (주소로 넘어온 값은 믿지 않음)
+  const str = (v, re, d) => { v = String(v ?? ''); return re.test(v) ? v : d; };
+  loans = (Array.isArray(st.l) ? st.l : []).slice(0, 30).filter(l => l && LOAN_TYPES[l.type]).map(l => ({
+    type: l.type, amt: str(l.amt, /^[\d,]{0,15}$/, ''), rate: str(l.rate, /^\d{0,3}(\.\d{0,3})?$/, ''),
+    years: str(l.years, /^\d{0,3}(\.\d+)?$/, '20'), method: l.method === 'principal' ? 'principal' : 'equal', months: str(l.months, /^\d{0,4}$/, '12') }));
+  renderLoans();
 }
 
 /* ---------- 초기화 ---------- */
@@ -2371,9 +2379,14 @@ function renderNotice(n) {
 /* 결과지 PDF 공유: 기기 안에서 PDF를 만들어(서버로 보내지 않음) 공유 창 → 카카오톡 · 공유가 안 되는 기기는 저장 */
 const PDF_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
                   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+// CDN 파일이 바뀌어 있으면 실행하지 않음 (SRI · cdnjs 공식 해시)
+const SRI = {
+  'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js': 'sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==',
+  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js': 'sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA=='
+};
 const loadScript = src => new Promise((ok, no) => {
   if ([...document.scripts].some(x => x.src === src)) return ok();
-  const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('load ' + src));
+  const el = document.createElement('script'); el.src = src; if (SRI[src]) { el.integrity = SRI[src]; el.crossOrigin = 'anonymous'; } el.onload = ok; el.onerror = () => no(new Error('load ' + src));
   document.head.appendChild(el);
 });
 // PDF 결과지는 A4 한 장: 여백·글자를 줄이고 보조 설명은 빼고, 그래도 길면 한 장에 맞게 축소

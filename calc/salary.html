@@ -148,7 +148,7 @@ button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
       </div>
     </div>
     <div class="note">
-      · 국민연금 <b id="nNP"></b> · 건강보험 <b id="nHI"></b> · 장기요양 (건강보험료의 <b id="nLT"></b>) · 고용보험 <b id="nEI"></b> (모두 근로자 부담분)<br>
+      · 국민연금 <b id="nNP"></b> · 건강보험 <b id="nHI"></b> · 장기요양 (건강보험료의 <b id="nLT"></b>) · 고용보험 <b id="nEI"></b> (모두 근로자 부담분 · 2026년 요율 · 국민연금 기준소득월액 상한 659만원(2026.7~2027.6))<br>
       · 소득세는 근로소득공제·인적공제·4대보험 공제·근로소득세액공제를 반영해 1년 세금을 계산한 뒤 12로 나눈 <b>추정치</b>입니다. 실제 회사의 원천징수(간이세액표)와 몇 천 원 차이가 날 수 있고, 연말정산 결과와는 다릅니다.
     </div>
   </section>
@@ -180,7 +180,7 @@ button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
 
 <script>
 // ── 2026년 기준 요율 (바뀌면 여기만 고침) ──
-const NP_RATE = 4.75, NP_MAX = 637e4, NP_MIN = 40e4;   // 국민연금 근로자 % · 기준소득월액 상·하한
+const NP_RATE = 4.75, NP_MAX = 659e4, NP_MIN = 41e4;   // 국민연금 근로자 % · 기준소득월액 상·하한 (2026.7 ~ 2027.6 · 보건복지부 고시)
 const HI_RATE = 3.595;                                 // 건강보험 근로자 %
 const LT_RATE = 13.14;                                 // 장기요양: 건강보험료의 %
 const EI_RATE = 0.9;                                   // 고용보험 근로자 %

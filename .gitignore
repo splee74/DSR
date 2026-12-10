@@ -1,3 +1,5 @@
 node_modules/
 .netlify/
 cs/
+test-results/
+playwright-report/

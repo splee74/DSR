@@ -392,7 +392,7 @@ body{padding-bottom:72px}
   const ID = 'G-3KZE8G3CXC';
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { dataLayer.push(arguments); };
-  gtag('js', new Date()); gtag('config', ID);
+  gtag('js', new Date()); gtag('config', ID, { page_location: location.origin + location.pathname });   // 주소 뒤 ?·# 값(입력 내용이 들어갈 수 있음)은 보내지 않음
   const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
   document.head.appendChild(s);
   // 눌린 버튼 이름만 기록
@@ -861,7 +861,7 @@ function renderMatrix() {
     : `<thead><tr><th>기관</th>${TKEYS.map(colTh).join('')}</tr></thead>`;
   $('#matrix').classList.toggle('grouped', grouped);
   $('#matrix').style.minWidth = TKEYS.length > 3 ? (100 + TKEYS.length * 105) + 'px' : '';
-  const body = BANKS.map((b, i) => `<tr><td class="bk"><span class="dot">${b.short}</span><b>${b.name}</b></td>${TKEYS.map(t => {
+  const body = BANKS.map((b, i) => `<tr><td class="bk"><span class="dot">${esc(b.short)}</span><b>${esc(b.name)}</b></td>${TKEYS.map(t => {
     const c = cells[t][i], sel = t === curType ? 'sel' : '';
     if (c.v.stop) return `<td class="${sel}"><button type="button" class="cell stop" data-type="${t}"><strong>취급중단</strong></button></td>`;
     if (!c.e) return `<td class="${sel}"><button type="button" class="cell none" data-type="${t}">–</button></td>`;
@@ -881,7 +881,7 @@ function renderPrefBoard() {
     const mine = PREFS[prod] && PREFS[prod][b.id] !== undefined;
     const ps = prefsOf(prod, b.id, DATA[prod][first].banks[b.id]);
     if (!mine && ps.length) anySample = true;
-    return `<div class="pb"><div class="pb-h"><span class="dot">${b.short}</span><b>${b.name}</b>${(() => { const xs = shownKeys(prod).filter(t => has(pmaxOf(prod, t, b.id))); return xs.length ? `</div><div class="pb-max"><span>최대적용가능금리</span>${xs.map(t => `<em>${tShort(t)} <b>${pmaxOf(prod, t, b.id).toFixed(2)}%p</b></em>`).join('')}` : ''; })()}</div>
+    return `<div class="pb"><div class="pb-h"><span class="dot">${esc(b.short)}</span><b>${esc(b.name)}</b>${(() => { const xs = shownKeys(prod).filter(t => has(pmaxOf(prod, t, b.id))); return xs.length ? `</div><div class="pb-max"><span>최대적용가능금리</span>${xs.map(t => `<em>${tShort(t)} <b>${pmaxOf(prod, t, b.id).toFixed(2)}%p</b></em>`).join('')}` : ''; })()}</div>
       ${ps.length ? prefChips({ prefs: ps }) : '<span class="sub">입력된 우대금리 없음</span>'}</div>`;
   }).join('');
   $('#prefBoardSub').textContent = '우대 항목은 ' + (prod === 'mort' ? '변동 · 5년 고정혼합 · 5년 주기형 공통' : 'HF · HUG · SGI 변동·고정 공통') + ' · 최대적용가능금리는 유형별' + (anySample ? ' · 일부 예시' : '');
@@ -906,18 +906,18 @@ function render() {
   const best = list[0], withMin = list.filter(x => has(x.min)), bestMin = withMin.length ? withMin.reduce((a, b) => (b.min < a.min ? b : a)) : null;
   const mean = list.reduce((s, x) => s + x.rate, 0) / list.length, chgs = list.filter(x => x.chg !== null);
   $('#summary').innerHTML = `
-    <div class="sum best"><small>실질적용금리 가장 낮은 은행</small><strong>${best.name} <span class="sum-r">${pct(best.rate)}</span></strong><em>${list.length}개 은행 평균보다 ${(mean - best.rate).toFixed(2)}%p 낮음</em></div>
+    <div class="sum best"><small>실질적용금리 가장 낮은 은행</small><strong>${esc(best.name)} <span class="sum-r">${pct(best.rate)}</span></strong><em>${list.length}개 은행 평균보다 ${(mean - best.rate).toFixed(2)}%p 낮음</em></div>
     <div class="sum"><small>최저 금리 가장 낮은 은행</small><strong>${bestMin ? bestMin.name : '–'}</strong><em>${bestMin ? `최저 ${pct(bestMin.min)}` : '최저 금리 미입력'}</em></div>
     <div class="sum"><small>${list.length}개 은행 평균</small><strong>${pct(mean)}</strong><em>${TYPE[t].fixed ? `기준금리 ${TYPE[t].baseName} ${pct(BASE[TYPE[t].base].rate)}` : '기준금리는 은행별로 다름'}${chgs.length ? ` · 전월 대비 ${chgTxt(chgs.reduce((s, x) => s + x.chg, 0) / chgs.length)}%p` : ''}</em></div>`;
 
   $('#tblSub').textContent = `${PRODS[prod]} · ${TYPE[t].label}`;
   $('#tbl').innerHTML = `<tr><th>기관</th><th>기준금리</th><th>가산금리</th><th>최대우대적용</th><th>최저 ~ 최고</th><th>실질적용금리</th><th>전월 대비(%p)</th><th>중도상환수수료</th></tr>` +
-    list.map(x => `<tr class="${x === best ? 'best' : ''}"><td><span class="dot">${x.short}</span><b>${x.name}</b>${x === best ? '<span class="badge">최저</span>' : ''}</td>
+    list.map(x => `<tr class="${x === best ? 'best' : ''}"><td><span class="dot">${esc(x.short)}</span><b>${esc(x.name)}</b>${x === best ? '<span class="badge">최저</span>' : ''}</td>
       <td>${pct(x.bs.r)}<br><span class="sub">${baseName(x, t)}${x.bs.auto ? '' : ' (직접)'}</span></td><td>${p2(x.spread)}</td>
       <td>${prefTxt(x)}</td>
       <td>${rng(x)}</td><td><span class="b">${pct(x.rate)}</span>${x.e.auto ? '<br>' + autoTag : ''}</td><td>${chgTxt(x.chg)}</td><td>${p2(x.fee)}</td></tr>`).join('');
   $('#cards').innerHTML = list.map(x => `<div class="bc ${x === best ? 'best' : ''}">
-      <div class="bc-h"><span class="dot">${x.short}</span><b>${x.name}</b>${x === best ? '<span class="badge">최저</span>' : ''}<div class="r"><strong>${pct(x.rate)}</strong>${x.e.auto ? autoTag : chgTxt(x.chg)}</div></div>
+      <div class="bc-h"><span class="dot">${esc(x.short)}</span><b>${esc(x.name)}</b>${x === best ? '<span class="badge">최저</span>' : ''}<div class="r"><strong>${pct(x.rate)}</strong>${x.e.auto ? autoTag : chgTxt(x.chg)}</div></div>
       <dl><dt>기준금리</dt><dd>${baseName(x, t)}</dd><dt>기준 + 가산</dt><dd>${pct(x.bs.r)} + ${has(x.spread) ? x.spread.toFixed(2) : '–'}</dd>
         <dt>최대우대적용</dt><dd>${prefTxt(x)}</dd>
         <dt>최저 ~ 최고</dt><dd>${rng(x)}</dd><dt>중도상환수수료</dt><dd>${p2(x.fee)}</dd></dl></div>`).join('');
@@ -925,7 +925,7 @@ function render() {
   const L = num($('#amt').value), yrs = +$('#yrs').value, way = $('#way').value;
   $('#amtHint').textContent = L ? korMan(L) : '';
   const pays = list.map(x => { const r = x.rate / 1200, n = yrs * 12; return { x, m: way === 'bullet' ? L * r : (r ? L * r / (1 - Math.pow(1 + r, -n)) : L / n) }; }).sort((a, b) => a.m - b.m);
-  $('#pay').innerHTML = pays.map((p, i) => `<div class="${i === 0 ? 'best' : ''}"><small>${p.x.name}</small><strong>${won(p.m)}</strong><em>${i === 0 ? '가장 적음' : `+${won(p.m - pays[0].m)}/월`}</em></div>`).join('');
+  $('#pay').innerHTML = pays.map((p, i) => `<div class="${i === 0 ? 'best' : ''}"><small>${esc(p.x.name)}</small><strong>${won(p.m)}</strong><em>${i === 0 ? '가장 적음' : `+${won(p.m - pays[0].m)}/월`}</em></div>`).join('');
 }
 $('#typeSel').addEventListener('click', e => {
   const b = e.target.closest('[data-tog]'); if (!b) return;
@@ -1187,7 +1187,7 @@ $('#baOk').onclick = () => {
 $('#edAsof').addEventListener('input', e => e.target.dataset.touched = '1');
 $('#edBody').addEventListener('click', e => {
   const bd = e.target.closest('[data-bdel]');
-  if (bd) { const x = XBANKS.find(b => b.id === bd.dataset.bdel); if (x && confirm(`${x.name}을(를) 은행 목록에서 삭제할까요?`)) { stash(); setBanks(XBANKS.filter(b => b.id !== x.id)); TOUCH.banks = true; if (!ONLINE) saveLocal(realData()); else dirty = true; fillEditor(); render(); $('#edMsg').textContent = ONLINE ? '삭제했습니다. [저장]을 눌러야 사이트에 반영됩니다.' : '삭제했습니다.'; } return; }
+  if (bd) { const x = XBANKS.find(b => b.id === bd.dataset.bdel); if (x && confirm(`${esc(x.name)}을(를) 은행 목록에서 삭제할까요?`)) { stash(); setBanks(XBANKS.filter(b => b.id !== x.id)); TOUCH.banks = true; if (!ONLINE) saveLocal(realData()); else dirty = true; fillEditor(); render(); $('#edMsg').textContent = ONLINE ? '삭제했습니다. [저장]을 눌러야 사이트에 반영됩니다.' : '삭제했습니다.'; } return; }
   const mo = e.target.closest('[data-more]'); if (mo) { const d = mo.closest('tr').nextElementSibling; d.hidden = !d.hidden; mo.textContent = d.hidden ? '▸' : '▾'; mo.setAttribute('aria-expanded', !d.hidden); return; }
   const add = e.target.closest('[data-padd]'); if (add) { const b = add.dataset.padd; $(`[data-plist="${b}"]`).insertAdjacentHTML('beforeend', prefRow(b)); $(`[data-plist="${b}"] .prow:last-child input`).focus(); }
   const del = e.target.closest('[data-pdel]'); if (del) { const id = del.closest('[data-plist]').dataset.plist; del.closest('.prow').remove(); syncPrefs(id); updCalc(); }
