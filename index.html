@@ -429,14 +429,17 @@ dialog{border-radius:10px}
   font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
 #splash .sp-bg{position:absolute;inset:-80px;background:url(splash2.jpg) left center/50% 100% no-repeat,url(splash-bank2.jpg) right center/50% 100% no-repeat;filter:blur(48px) saturate(1.05)}
 #splash .sp-bg::after{content:"";position:absolute;inset:0;background:#ffffff73}
-#splash .sp-q{position:relative;margin:0;color:#0b5d2e;font-size:min(5vw,24px);font-weight:800;letter-spacing:-.02em;text-shadow:0 1px 0 #fff}
 #splash .sp-pick{position:relative;display:flex;gap:var(--g);justify-content:center}
-/* 카드 한 장 폭 --w : 화면 폭의 절반 안쪽 · 세로는 제목·아이콘 두 줄·주소까지 다 들어가게 */
-#splash{--g:min(2.4vw,18px);--w:min(45.5vw,calc((100vh - 150px) / 2.65),330px)}
+/* 카드 한 장 폭 --w : 화면 폭의 절반 안쪽 · 세로는 큰 카드 두 줄·아이콘 두 줄·주소까지 다 들어가게
+   (높이 ≈ 윗줄 1.52w + 아랫줄 1.15w + 아이콘 두 줄 0.87w + 간격·주소 150px) */
+#splash{--g:min(2.4vw,18px);--w:min(45.5vw,calc((100vh - 150px) / 3.55),330px)}
 #splash .sp-card{width:var(--w);padding:0;border:0;border-radius:min(4vw,20px);overflow:hidden;
   background:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 22px #0b5d2e33,0 0 0 2px #fff;
   transition:transform .15s ease,box-shadow .15s ease}
 #splash .sp-card img{display:block;width:100%;height:auto;aspect-ratio:952/1450;object-fit:cover;object-position:50% 18%}
+#splash .sp-link{display:block}
+#splash .sp-pick2{margin-top:calc(var(--g) - min(3.2vh,22px))}
+#splash .sp-pick2 .sp-card img{aspect-ratio:1/1.15;object-position:50% 60%}
 #splash .sp-card:hover{transform:translateY(-4px);box-shadow:0 12px 28px #0b5d2e47,0 0 0 3px #03c75a}
 #splash .sp-card:active{transform:scale(.97)}
 #splash .sp-card:focus-visible,#splash .sp-ic:focus-visible{outline:3px solid #ffe14d;outline-offset:3px}
@@ -499,10 +502,13 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 <!-- 시작 화면: 앱을 열 때 · 그림 두 장 중 하나를 눌러 들어감 -->
 <div id="splash" role="dialog" aria-label="시작 화면 · 들어갈 곳을 고르세요">
   <div class="sp-bg" aria-hidden="true"></div>
-  <p class="sp-q">어떤 서비스를 이용하시겠어요?</p>
   <div class="sp-pick">
     <button type="button" class="sp-card" data-go="calc" aria-label="DSR 계산기 · 주택구입자금"><img src="splash2.jpg" alt="" width="941" height="1672"></button>
     <button type="button" class="sp-card" data-go="bank" aria-label="은행금리 비교"><img src="splash-bank2.jpg" alt="" width="951" height="1654"></button>
+  </div>
+  <div class="sp-pick sp-pick2">
+    <a class="sp-card sp-link" href="calc/gongsi.html" data-calc="gongsi" aria-label="공동주택 공시가격 열람"><img src="splash-gongsi.jpg" alt="" width="720" height="900"></a>
+    <a class="sp-card sp-link" href="calc/silga.html" data-calc="silga" aria-label="아파트 실거래가 조회"><img src="splash-silga.jpg" alt="" width="720" height="788"></a>
   </div>
   <div class="sp-icons" aria-label="SCAN · 계산기 모음">
     <a class="sp-ic" href="idscan.html?from=home" data-calc="scan" aria-label="SCAN · 신분증 명함 스캔"><img src="calc/img/scan.webp" alt="" width="220" height="288" decoding="async"></a>
@@ -566,7 +572,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
   // 뒤로 가기로 페이지가 그대로 되살아난 경우(bfcache): 시작 화면을 다시 누를 수 있게
   window.addEventListener('pageshow', e => { if (e.persisted && !el.classList.contains('hid')) show(); });
   el.addEventListener('click', e => {
-    const ic = e.target.closest('.sp-ic');
+    const ic = e.target.closest('.sp-ic, .sp-link');
     if (ic) { if (window.gtag) gtag('event', 'splash_pick', { to: 'calc_' + ic.dataset.calc }); return; }   // 이동은 back.js (바꿔치기)
     const card = e.target.closest('.sp-card'); if (!card || gone) return;
     if (window.gtag) gtag('event', 'splash_pick', { to: card.dataset.go });

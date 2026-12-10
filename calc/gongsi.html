@@ -7,7 +7,6 @@
 <meta name="theme-color" content="#03c75a">
 <link rel="icon" type="image/png" href="../icon-192.png?v=2">
 <title>공동주택 공시가격 조회</title>
-<!-- 공시가격 조회 · 시험 중: 관리자 기기(bankAdminToken)에서만 열림 -->
 <style>
 :root{
   --brand:#03c75a;--brand-dark:#02b351;--brand-ink:#008a3e;--brand-weak:#eafaf1;--brand-line:#b8ebcd;
@@ -36,7 +35,6 @@ main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-lef
 .card{background:var(--card);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
 @media (max-width:560px){.card{padding:16px}}
 .card h2{margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:-.3px}
-.test{font-size:12px;font-weight:700;color:#b45309;background:#fff4e0;border-radius:999px;padding:3px 9px;margin-left:6px;vertical-align:2px}
 .srch{display:flex;gap:8px}
 .inp{display:flex;align-items:center;border:1.5px solid transparent;border-radius:12px;background:var(--soft);padding:0 14px;min-height:48px;flex:1;min-width:0}
 .inp:focus-within{border-color:var(--brand-ink);background:var(--surface)}
@@ -94,15 +92,10 @@ tbody.pick tr{cursor:pointer}tbody.pick tr:hover td{background:var(--soft)}
 </div></header>
 
 <main>
-  <div class="card" id="locked" hidden>
-    <h2>준비 중인 기능입니다</h2>
-    <p class="msg">곧 열릴 예정입니다. <a href="index.html">계산기 모음으로 돌아가기</a></p>
-  </div>
-
   <div id="app" hidden>
     <!-- 1. 단지 찾기 -->
     <div class="card" id="stepFind">
-      <h2>단지 찾기<span class="test">관리자 시험</span></h2>
+      <h2>단지 찾기</h2>
       <form class="srch" id="fFind">
         <div class="inp"><input id="q" placeholder="단지명 또는 주소 (예: 대치 은마)" autocomplete="off" enterkeyhint="search"></div>
         <button class="btn" id="bFind">검색</button>
@@ -138,11 +131,9 @@ tbody.pick tr{cursor:pointer}tbody.pick tr:hover td{background:var(--soft)}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// 시험 기간: 관리자 기기에서만 열림
-let admin = false; try { admin = !!localStorage.getItem('bankAdminToken'); } catch (e) {}
-$(admin ? '#app' : '#locked').hidden = false;
-window.appBack && window.appBack(() => { location.replace('index.html'); });
-if (!admin) return;
+$('#app').hidden = false;
+// 휴대폰 [뒤로] → 계산기 모음에서 왔으면 계산기 모음, 아니면 시작 화면
+window.appBack && window.appBack(() => { location.replace(new URLSearchParams(location.search).get('from') === 'list' ? 'index.html' : '../index.html?home'); });
 
 /* ── 브이월드 API (브라우저에서 바로 부를 수 있게 JSONP · 키는 dsr1.co.kr 에서만 쓸 수 있음) ── */
 const KEY = 'DF567119-C754-422A-AF0D-60DD99577F14', DOMAIN = 'https://dsr1.co.kr';
