@@ -164,9 +164,9 @@ const search = (type, category, query, size = 30) =>
 
 /* ── 국토교통부 실거래가 (공공데이터포털 · dsr1.co.kr 에서 브라우저로 바로 호출 가능) ──
  * 한 번 부르면 그 시군구·그 달 거래가 통째로 옴 → 단지 지번으로 걸러 냄 */
-const DATA_KEY = '';   // 공공데이터포털 일반 인증키 (Decoding 키 · Encoding 키 어느 쪽이든 됨)
+const DATA_KEY = 'ffafeef82d00bc436faac386251514fc30b2b2a063a80c486f1854cc89daf1a7';   // 공공데이터포털 일반 인증키 (매매·전월세 공용)
 const API = {
-  trade: 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev',
+  trade: 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade',
   rent: 'https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent'
 };
 const serviceKey = () => DATA_KEY.includes('%') ? decodeURIComponent(DATA_KEY) : DATA_KEY;
@@ -273,12 +273,14 @@ function pick(c) {
 }
 $('#bReset').onclick = () => { $('#stepFind').hidden = false; $('#stepRes').hidden = true; $('#q').select(); };
 
-// 그 단지 거래인지: 매매는 읍면동코드+지번(정확), 전월세는 동 이름+지번 · 한 번 찾으면 단지 고유번호(aptSeq)로
+// 그 단지 거래인지: 동 이름+지번 · 전월세는 단지 고유번호(aptSeq)가 있어 한 번 찾으면 그걸로
+// 동 이름은 "곤지암읍 곤지암리" 처럼 읍·리가 같이 오기도 함 → 끝부분이 같으면 같은 동네
+const sameUmd = (a, b) => { a = (a || '').replace(/\s/g, ''); b = (b || '').replace(/\s/g, ''); return !!a && !!b && (a.endsWith(b) || b.endsWith(a)); };
 function mine(r) {
   if (CX.aptSeq && r.aptSeq) return r.aptSeq === CX.aptSeq;
   if (normJibun(r.jibun) !== normJibun(CX.jibun)) return false;
   if (r.umdCd) return r.umdCd === CX.umdCd;
-  if (CX.umdNm && r.umdNm) return r.umdNm.replace(/\s/g, '') === CX.umdNm;
+  if (CX.umdNm && r.umdNm) return sameUmd(r.umdNm, CX.umdNm);
   if (CX.aptNm && r.aptNm) return r.aptNm === CX.aptNm;
   return false;
 }
@@ -319,7 +321,7 @@ async function load() {
 function notFound(all) {
   const near = new Map();
   all.forEach(r => {
-    const same = r.umdCd ? r.umdCd === CX.umdCd : (CX.umdNm && (r.umdNm || '').replace(/\s/g, '') === CX.umdNm);
+    const same = r.umdCd ? r.umdCd === CX.umdCd : sameUmd(r.umdNm, CX.umdNm);
     if (!same || !r.aptNm) return;
     const k = r.aptSeq || r.aptNm + '|' + r.jibun, o = near.get(k) || { aptNm: r.aptNm, jibun: r.jibun, aptSeq: r.aptSeq, umdNm: r.umdNm, n: 0 };
     o.n++; near.set(k, o);
