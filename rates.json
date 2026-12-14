@@ -1,13 +1,14 @@
 {
- "updated": "2026-12-14T00:32:53.444Z",
+ "updated": "2026-12-14T00:33:06.939Z",
  "data": {
   "mort": {
    "variable": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-14",
+    "at": "2026-12-14T00:33:06.078Z",
     "banks": {
      "kb": {
-      "rate": 5.03,
+      "rate": 5.02,
       "fee": 0.55,
       "idx": "cofixNewBal",
       "term": 6
