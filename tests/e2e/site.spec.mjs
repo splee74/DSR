@@ -6,9 +6,15 @@ const PAGES = ['index.html', 'bank.html', 'idscan.html', 'rules.html', 'policy.h
   'calc/acqtax.html', 'calc/salary.html', 'calc/area.html', 'calc/apply.html', 'calc/date.html', 'calc/gongsi.html', 'calc/silga.html'];
 const BAD = /\bNaN\b|\bundefined\b|Infinity|\[object Object\]/;
 
-// 시작 화면·공지 창은 건너뜀 (sessionStorage)
+// 시작 화면·공지 창은 건너뜀
+//  공지 창은 notice.json 을 받은 뒤 0.3초 늦게 뜸 → 테스트가 입력하는 도중에 뜨면 뒤 화면이 잠겨 입력이 안 먹어 가끔 실패했음
+//  그래서 테스트에서는 공지 창(#noticeDlg)을 아예 열지 않음 (notice.json 을 막아도 페이지 안 기본 공지가 뜨므로 여는 동작 자체를 막음)
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { try { sessionStorage.setItem('splashSeen', '1'); } catch (e) {} });
+  await page.addInitScript(() => {
+    try { sessionStorage.setItem('splashSeen', '1'); } catch (e) {}
+    const open = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () { if (this.id !== 'noticeDlg') return open.call(this); };
+  });
 });
 const closeDialogs = page => page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
 const visibleText = page => page.evaluate(() => document.body.innerText);

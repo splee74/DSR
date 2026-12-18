@@ -1313,6 +1313,7 @@ function setPath(o, p, v) { const ks = p.split('.'), last = ks.pop(); ks.reduce(
 
 /* ---------- 포맷 ---------- */
 const num = v => { const n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
+const rateNum = v => Math.max(0, num(v));   // 금리: 음수로 넣으면 0 으로 (음수 이자 방지)
 // 화면(HTML)에 넣는 사용자 입력·주소로 넘어온 값은 반드시 이걸로 감쌈 (?s= 링크로 스크립트가 끼어드는 것 방지)
 const escA = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function korMan(v) {                       // 만원 → "3억 2,000만원"
@@ -1390,7 +1391,7 @@ const otherRate = () => num(S.debt.otherRate);   // 기타부채 추정금리 (�
 const dtiRateOf = rate => otherRate() || rate;         // 기타부채 DTI 금리
 // DSR: 실제 금리 / DTI: 주담대는 실제 원리금, 기타부채는 추정금리 이자
 function loanCalc(l) {
-  const amt = num(l.amt), rate = num(l.rate), interest = amt * rate / 100;
+  const amt = num(l.amt), rate = rateNum(l.rate), interest = amt * rate / 100;
   const dtiInt = amt * dtiRateOf(rate) / 100;
   const dtiDesc = otherRate() ? `추정금리 ${otherRate().toFixed(2)}%` : '실제 금리';
   switch (l.type) {
@@ -1743,7 +1744,7 @@ function renderMort() {
   const inc = income(true), ex = existingSum();
   const region = $('input[name=mRegion]:checked').value, rtype = $('input[name=mRtype]:checked').value;
   const method = $('input[name=mMethod]:checked').value, mName = method === 'equal' ? '원리금균등' : '원금균등';
-  const L = num($('#mAmt').value), price = num($('#mPrice').value), rate = num($('#mRate').value);
+  const L = num($('#mAmt').value), price = num($('#mPrice').value), rate = rateNum($('#mRate').value);
   const years = +$('#mYears').value, first = $('#firstHome').checked;
   const grace = graceOf($('#mGrace').value, years), gText = graceText(grace, years);
   // 규제 예외 단지(경과규정): 수도권·규제지역만 · 금액 상한 없음 · 규제 전 LTV · 규제 전 스트레스 · 만기 40년
@@ -1908,7 +1909,7 @@ function equityCalc() {
   // 다주택: 대환은 지역 무관 불가 · 가계일반자금은 수도권·규제지역 불가
   const blocked = house === 'multi' && (refi || (!exc && capArea));
   return { region, house, purpose, evict, refi, refiArea, refiBal, mode, exc, capArea, dep, next, src, srcIn, srcLoan, other, own, need, baseLtv, ltv, blocked,
-    price: v('#ePrice'), senior: v('#eSenior'), L: v('#eAmt'), rate: num($('#eRate').value), years: +$('#eYears').value,
+    price: v('#ePrice'), senior: v('#eSenior'), L: v('#eAmt'), rate: rateNum($('#eRate').value), years: +$('#eYears').value,
     grace: graceOf($('#eGrace').value, +$('#eYears').value),
     rtype: $('input[name=eRtype]:checked').value, method: $('input[name=eMethod]:checked').value };
 }
@@ -2062,7 +2063,7 @@ function renderJeonse() {
   const dsrOn = (house === 'one' && !jLocal) || house === 'member';
   const who = house === 'one' ? '1주택자' : house === 'member' ? '세대원 유주택' : '무주택자';
   const capV = house === 'one' ? (jLocal ? Infinity : S.jeonse.capOne) : S.jeonse.capMember;
-  const dep = num($('#jDeposit').value), L = num($('#jAmt').value), rate = num($('#jRate').value);
+  const dep = num($('#jDeposit').value), L = num($('#jAmt').value), rate = rateNum($('#jRate').value);
   const years = +$('#jYears').value, dtiLim = S.jeonse.dti, dsrLim = S.jeonse.dsr;
   const add = S.stress.jeonse, sRate = rate + add, dRate = rate;   // 본건 신규 전세대출 DTI는 실제 금리
   const intA = L * rate / 100, intS = L * sRate / 100, intD = L * dRate / 100;
