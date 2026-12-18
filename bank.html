@@ -247,6 +247,13 @@ dialog::backdrop{background:#0006}
 .mx tr.avg td{background:var(--soft);font-weight:700}
 .mx tr.avg td .cell{cursor:default}
 .mx-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
+/* 휴대폰: 금리유형이 3개(변동 · 5년 · 10년 주기형)여도 옆으로 밀지 않고 한 화면에 */
+@media (max-width:480px){
+  .mx td.bk{padding:8px 2px}.mx td.bk b{font-size:12px}.mx td.bk .dot{width:26px;height:26px}
+  .mx .colbtn{padding:8px 2px;font-size:12.5px}.mx .colbtn small{font-size:10px;word-break:keep-all}
+  .mx .cell{padding:8px 2px}.mx .cell strong{font-size:14.5px}.mx .cell span{font-size:10.5px;word-break:keep-all}
+  .mx:not(.grouped){table-layout:fixed}.mx .cell span{white-space:normal!important}.mx:not(.grouped) thead th:first-child{width:52px}
+}
 .mx-note:empty{display:none}
 /* 금리유형 보이기/숨기기 버튼 · 안내 문구 */
 .tsel{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
@@ -585,6 +592,8 @@ const TYPE = {
   variable: { label: '변동', fixed: false },
   mixed:    { label: '5년 고정혼합', fixed: true, base: 'bond5', baseName: '금융채 5년' },
   periodic: { label: '5년 주기형', fixed: true, base: 'bond5', baseName: '금융채 5년' },
+  // 10년 주기형: 금융채 10년은 수집하지 않으므로 은행 공시 금리(금리표 10년고정·직접 입력)만 씀 (가산금리로 계산할 때만 금융채 5년 사용)
+  periodic10: { label: '10년 주기형', fixed: true, base: 'bond5', baseName: '금융채 5년', pub: true },
   fixed2:   { label: '2년 고정', fixed: true, base: 'bond24', baseName: '금융채 2년' },
   // 전세: 보증기관별 변동·고정 (고정 기준금리 = 금융채 2년)
   hfVar:  { label: 'HF보증 · 변동', grp: 'HF보증', short: '변동', fixed: false },
@@ -595,7 +604,7 @@ const TYPE = {
   sgiFix: { label: 'SGI보증 · 고정', grp: 'SGI보증', short: '고정', fixed: true, base: 'bond24', baseName: '금융채 2년' }
 };
 // 상품별 금리 유형
-const KEYS = { mort: ['variable', 'mixed', 'periodic'], jeonse: ['hfVar', 'hfFix', 'hugVar', 'hugFix', 'sgiVar', 'sgiFix'] };
+const KEYS = { mort: ['variable', 'mixed', 'periodic', 'periodic10'], jeonse: ['hfVar', 'hfFix', 'hugVar', 'hugFix', 'sgiVar', 'sgiFix'] };
 const keysFor = p => KEYS[p];
 const PRODS = { mort: '주택담보대출', jeonse: '전세자금대출' };
 
@@ -629,6 +638,7 @@ const FIELDS = [['rate', '실질적용금리', '%'], ['spread', '가산금리', 
 /* ── 예시 수치: 가산금리·우대만 넣고 실질적용금리는 자동 계산 ── */
 const SAMPLE_PREFS = [['급여이체', 0.3], ['신용카드 실적', 0.2], ['자동이체 3건', 0.1], ['청약통장 보유', 0.1]];
 function sampleSet(prod, t) {
+  if (t === 'periodic10') return { sample: false, asof: '', banks: {} };   // 취급 은행이 적어 예시 수치 없이 '–' (공시·직접 입력한 은행만 표시)
   const sp = { kb: 1.62, woori: 1.75, shinhan: 1.55, hana: 1.82, ibk: 1.45, nh: 1.70 };
   const pick = { kb: ['cofixNew', 6], woori: ['cofixNewBal', 6], shinhan: ['cofixNew', 6], hana: ['bond', 6], ibk: ['cofixNew', 6], nh: ['cofixNewBal', 12] };
   const g = TYPE[t].grp, fx = TYPE[t].fixed;
@@ -682,7 +692,7 @@ function normPmax(src) {
   return out;
 }
 const pmaxOf = (prod, t, id) => ((PMAX[prod] || {})[t] || {})[id];
-const TSHORT = { variable: '변동', mixed: '혼합', periodic: '주기형' };
+const TSHORT = { variable: '변동', mixed: '혼합', periodic: '5년 주기', periodic10: '10년 주기' };
 const tShort = t => TYPE[t].grp ? TYPE[t].grp.replace('보증', '') + ' ' + TYPE[t].short : TSHORT[t] || TYPE[t].label;
 const OLD_KEY = { jeonse: { variable: 'hfVar', fixed2: 'hfFix', mixed: 'hfFix' } };
 function merge(src) {
@@ -735,7 +745,7 @@ let toastLater = '';
  *  · 관리자 화면에서 직접 입력한 유형은 입력 시각(at)을 남김 → 버튼(feed.updated)보다 나중이면 직접 입력이 이김 */
 const RATE_FEED = 'https://dangolwebno1-bit.github.io/rate_page/feed.json';
 const FEED_MAP = {
-  mort: { variable: ['', 'V'], periodic: ['', '5년주기'], mixed: ['', '5년혼합'] },
+  mort: { variable: ['', 'V'], periodic: ['', '5년주기'], mixed: ['', '5년혼합'], periodic10: ['', ['10년주기', '10년고정']] },   // 10년: 금리표에 10년주기 칸이 생기면 그 값, 없으면 10년고정
   jeonse: { hfVar: ['hf', 'V'], hfFix: ['hf', '2년'], hugVar: ['hug', 'V'], hugFix: ['hug', '2년'], sgiVar: ['sgi', 'V'], sgiFix: ['sgi', '2년'] }
 };
 const FEED_TERM = { 3: '3개월', 6: '6개월', 12: '1년' }, FEED_VAR = ['3개월', '6개월', '1년'];
@@ -756,7 +766,7 @@ async function applyFeed() {
       if (!row || !e.asof || e.asof < was) continue;
       const b = set.banks[id] || (set.banks[id] = {});
       if (b.stop) continue;
-      const v = col === 'V' ? [FEED_TERM[b.term], ...FEED_VAR].map(c => feedNum(row[c])).find(x => x != null) : feedNum(row[col]);
+      const v = col === 'V' ? [FEED_TERM[b.term], ...FEED_VAR].map(c => feedNum(row[c])).find(x => x != null) : Array.isArray(col) ? col.map(c => feedNum(row[c])).find(x => x != null) : feedNum(row[col]);
       if (v == null) continue;
       b.rate = v;
       if (e.asof > asof) asof = e.asof;
@@ -853,7 +863,7 @@ function renderMatrix() {
     const rs = cells[t].map(c => c.e && c.e.r).filter(has); low[t] = rs.length ? Math.min(...rs) : null;
   });
   const grouped = TKEYS.some(t => TYPE[t].grp);
-  const hdr = t => TYPE[t].fixed ? `${TYPE[t].baseName} ${pct(BASE[TYPE[t].base].rate)}` : grouped ? '은행별' : '은행별 기준금리';
+  const hdr = t => TYPE[t].pub ? '은행 공시 금리' : TYPE[t].fixed ? `${TYPE[t].baseName} ${pct(BASE[TYPE[t].base].rate)}` : grouped ? '은행별' : '은행별 기준금리';
   const colTh = t => `<th class="${t === curType ? 'sel' : ''}"><button type="button" class="colbtn" data-type="${t}">${grouped ? TYPE[t].short : TYPE[t].label}<small>${hdr(t)}${DATA[prod][t].sample ? ' · 예시' : ''}</small></button></th>`;
   const groups = [...new Set(TKEYS.map(t => TYPE[t].grp))];
   const head = grouped
@@ -884,7 +894,7 @@ function renderPrefBoard() {
     return `<div class="pb"><div class="pb-h"><span class="dot">${esc(b.short)}</span><b>${esc(b.name)}</b>${(() => { const xs = shownKeys(prod).filter(t => has(pmaxOf(prod, t, b.id))); return xs.length ? `</div><div class="pb-max"><span>최대적용가능금리</span>${xs.map(t => `<em>${tShort(t)} <b>${pmaxOf(prod, t, b.id).toFixed(2)}%p</b></em>`).join('')}` : ''; })()}</div>
       ${ps.length ? prefChips({ prefs: ps }) : '<span class="sub">입력된 우대금리 없음</span>'}</div>`;
   }).join('');
-  $('#prefBoardSub').textContent = '우대 항목은 ' + (prod === 'mort' ? '변동 · 5년 고정혼합 · 5년 주기형 공통' : 'HF · HUG · SGI 변동·고정 공통') + ' · 최대적용가능금리는 유형별' + (anySample ? ' · 일부 예시' : '');
+  $('#prefBoardSub').textContent = '우대 항목은 ' + (prod === 'mort' ? '변동 · 5년 고정혼합 · 5년·10년 주기형 공통' : 'HF · HUG · SGI 변동·고정 공통') + ' · 최대적용가능금리는 유형별' + (anySample ? ' · 일부 예시' : '');
 }
 
 function render() {
@@ -908,17 +918,17 @@ function render() {
   $('#summary').innerHTML = `
     <div class="sum best"><small>실질적용금리 가장 낮은 은행</small><strong>${esc(best.name)} <span class="sum-r">${pct(best.rate)}</span></strong><em>${list.length}개 은행 평균보다 ${(mean - best.rate).toFixed(2)}%p 낮음</em></div>
     <div class="sum"><small>최저 금리 가장 낮은 은행</small><strong>${bestMin ? bestMin.name : '–'}</strong><em>${bestMin ? `최저 ${pct(bestMin.min)}` : '최저 금리 미입력'}</em></div>
-    <div class="sum"><small>${list.length}개 은행 평균</small><strong>${pct(mean)}</strong><em>${TYPE[t].fixed ? `기준금리 ${TYPE[t].baseName} ${pct(BASE[TYPE[t].base].rate)}` : '기준금리는 은행별로 다름'}${chgs.length ? ` · 전월 대비 ${chgTxt(chgs.reduce((s, x) => s + x.chg, 0) / chgs.length)}%p` : ''}</em></div>`;
+    <div class="sum"><small>${list.length}개 은행 평균</small><strong>${pct(mean)}</strong><em>${TYPE[t].pub ? '은행 공시 금리' : TYPE[t].fixed ? `기준금리 ${TYPE[t].baseName} ${pct(BASE[TYPE[t].base].rate)}` : '기준금리는 은행별로 다름'}${chgs.length ? ` · 전월 대비 ${chgTxt(chgs.reduce((s, x) => s + x.chg, 0) / chgs.length)}%p` : ''}</em></div>`;
 
   $('#tblSub').textContent = `${PRODS[prod]} · ${TYPE[t].label}`;
   $('#tbl').innerHTML = `<tr><th>기관</th><th>기준금리</th><th>가산금리</th><th>최대우대적용</th><th>최저 ~ 최고</th><th>실질적용금리</th><th>전월 대비(%p)</th><th>중도상환수수료</th></tr>` +
     list.map(x => `<tr class="${x === best ? 'best' : ''}"><td><span class="dot">${esc(x.short)}</span><b>${esc(x.name)}</b>${x === best ? '<span class="badge">최저</span>' : ''}</td>
-      <td>${pct(x.bs.r)}<br><span class="sub">${baseName(x, t)}${x.bs.auto ? '' : ' (직접)'}</span></td><td>${p2(x.spread)}</td>
+      <td>${TYPE[t].pub && !has(x.spread) ? '–' : `${pct(x.bs.r)}<br><span class="sub">${baseName(x, t)}${x.bs.auto ? '' : ' (직접)'}</span>`}</td><td>${p2(x.spread)}</td>
       <td>${prefTxt(x)}</td>
       <td>${rng(x)}</td><td><span class="b">${pct(x.rate)}</span>${x.e.auto ? '<br>' + autoTag : ''}</td><td>${chgTxt(x.chg)}</td><td>${p2(x.fee)}</td></tr>`).join('');
   $('#cards').innerHTML = list.map(x => `<div class="bc ${x === best ? 'best' : ''}">
       <div class="bc-h"><span class="dot">${esc(x.short)}</span><b>${esc(x.name)}</b>${x === best ? '<span class="badge">최저</span>' : ''}<div class="r"><strong>${pct(x.rate)}</strong>${x.e.auto ? autoTag : chgTxt(x.chg)}</div></div>
-      <dl><dt>기준금리</dt><dd>${baseName(x, t)}</dd><dt>기준 + 가산</dt><dd>${pct(x.bs.r)} + ${has(x.spread) ? x.spread.toFixed(2) : '–'}</dd>
+      <dl><dt>기준금리</dt><dd>${TYPE[t].pub && !has(x.spread) ? '은행 공시 금리' : baseName(x, t)}</dd><dt>기준 + 가산</dt><dd>${TYPE[t].pub && !has(x.spread) ? '–' : `${pct(x.bs.r)} + ${has(x.spread) ? x.spread.toFixed(2) : '–'}`}</dd>
         <dt>최대우대적용</dt><dd>${prefTxt(x)}</dd>
         <dt>최저 ~ 최고</dt><dd>${rng(x)}</dd><dt>중도상환수수료</dt><dd>${p2(x.fee)}</dd></dl></div>`).join('');
 
