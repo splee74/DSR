@@ -1237,7 +1237,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const APP_VERSION = 'v157';   // sw.js 의 VERSION 과 같이 올릴 것
+const APP_VERSION = 'v194';   // 처음 표시용 (열린 뒤에는 서버 sw.js 의 VERSION 으로 바뀜)
 document.querySelectorAll('.app-ver').forEach(el => el.textContent = APP_VERSION);
 
 /* ---------- 규제 기본값 (⚙ 규제설정에서 수정 가능) ---------- */
@@ -2408,6 +2408,26 @@ function saveDraft() { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(sn
 addEventListener('pagehide', saveDraft);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraft(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); // pwa
+// 새 버전 자동 적용: 앱을 뒤에 두었다가 다시 열면 예전 화면이 그대로 남아 있음
+//  → 화면에 다시 나타날 때 서버의 sw.js 버전을 확인해, 바뀌었으면 입력 내용을 저장하고 새로 고침 (입력은 그대로 복원됨)
+//  · 열린 창(결과공유·설정 등)이 있으면 쓰는 중이므로 건너뜀 · 1분에 한 번만 확인
+(() => {
+  if (location.protocol !== 'https:') return;
+  const verNow = async () => { const t = await (await fetch('sw.js?t=' + Date.now(), { cache: 'no-store' })).text(); return (t.match(/VERSION = 'dsr-(v\d+)'/) || [])[1]; };
+  // 처음 열 때의 버전을 기억 (화면 아래 버전 표시도 이 값으로)
+  let mine = null, last = Date.now();
+  verNow().then(v => { if (v) { mine = v; document.querySelectorAll('.app-ver').forEach(el => el.textContent = v); } }).catch(() => {});
+  const check = async () => {
+    if (!mine || Date.now() - last < 60000 || document.querySelector('dialog[open]')) return;
+    last = Date.now();
+    try {
+      const v = await verNow();
+      if (v && v !== mine && !document.querySelector('dialog[open]')) { saveDraft(); location.reload(); }
+    } catch (e) {}
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  addEventListener('pageshow', e => { if (e.persisted) check(); });
+})();
 
 /* 공지사항: 처음 열 때 한 번 (같은 창에서 다른 페이지 갔다 와도 다시 안 뜸)
    내용은 notice.json (관리자 기기 📢 버튼으로 수정) · 못 받으면 index.html 안의 예비 내용 */
