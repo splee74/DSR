@@ -501,6 +501,18 @@ dialog{border-radius:10px}
   .inputs label[for=spCardUse],.inputs label[for=eRefiBal],.inputs label[for=eDeposit],.inputs label[for=eOther]{white-space:normal!important}
   .inputs .field > label small{display:block;font-size:11.5px;margin-top:1px;white-space:normal}   /* 건강보험료 · 거치기간 보조 설명은 이름 바로 아래 */
 }
+/* 내 명함 */
+.biz-link{margin-top:12px;width:100%;border:1px dashed var(--brand-line);background:var(--brand-weak);color:var(--brand-ink);border-radius:6px;padding:9px 12px;font-weight:700;font-size:14px;text-align:left}
+.biz-link span{float:right;font-weight:500;color:var(--muted);font-size:12.5px}
+.biz-on{font-size:15px;font-weight:700;margin-bottom:12px}
+.biz-slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.biz-slot{display:grid;gap:6px}
+.biz-slot .flabel small{font-weight:400;color:var(--muted)}
+.biz-pv{aspect-ratio:9/5;border:1px dashed var(--line-strong);border-radius:6px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--faint);font-size:13px}
+.biz-pv img{width:100%;height:100%;object-fit:contain;background:#fff}
+.biz-btns{display:grid;gap:6px}
+.biz-btns .btn{padding:8px 6px;font-size:13.5px}
+.biz-tip{margin:12px 0 0;font-size:12.5px;color:var(--muted);line-height:1.6;word-break:keep-all}
 dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 .exit-foot{justify-content:stretch}.exit-foot .btn{flex:1;min-height:46px;font-size:16px}
 .exit-tip{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10001;background:#222d;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
@@ -1172,7 +1184,8 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 <!-- 결과지 PDF 공유 -->
 <dialog id="pdfDlg" class="notice" aria-labelledby="pdfTitle">
   <div class="dlg-head"><h2 id="pdfTitle">결과 공유</h2><button type="button" data-pclose aria-label="닫기">×</button></div>
-  <div class="dlg-body"><p class="pdf-msg" id="pdfMsg"></p></div>
+  <div class="dlg-body"><p class="pdf-msg" id="pdfMsg"></p>
+    <button type="button" class="biz-link" id="bizOpen">🪪 내 명함 설정 <span id="bizState"></span></button></div>
   <div class="dlg-foot">
     <button type="button" class="btn" id="pdfSave">PDF 저장</button>
     <button type="button" class="btn" id="imgSave" hidden>이미지 저장</button>
@@ -1180,6 +1193,25 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
     <button type="button" class="btn primary" id="imgShare" hidden>이미지로 공유</button>
     <button type="button" class="btn primary" id="pdfPrint" hidden>결과 인쇄</button>
   </div>
+</dialog>
+
+<!-- 내 명함: 결과지 맨 위에 넣을 명함 앞·뒷면 (이 기기에만 저장) -->
+<dialog id="bizDlg" class="notice" aria-labelledby="bizTitle">
+  <div class="dlg-head"><h2 id="bizTitle">내 명함</h2><button type="button" data-bclose aria-label="닫기">×</button></div>
+  <div class="dlg-body">
+    <label class="chk biz-on"><input type="checkbox" id="bizOn"> 결과지 맨 위에 내 명함 넣기</label>
+    <div class="biz-slots">
+      <div class="biz-slot" data-side="F"><span class="flabel">앞면</span>
+        <div class="biz-pv" id="bizPvF"><span>명함 앞면 사진</span></div>
+        <div class="biz-btns"><button type="button" class="btn primary" data-bpick="F">사진 넣기</button><button type="button" class="btn" data-bdel="F">지우기</button></div></div>
+      <div class="biz-slot" data-side="B"><span class="flabel">뒷면 <small>(없으면 비워 두세요)</small></span>
+        <div class="biz-pv" id="bizPvB"><span>명함 뒷면 사진</span></div>
+        <div class="biz-btns"><button type="button" class="btn primary" data-bpick="B">사진 넣기</button><button type="button" class="btn" data-bdel="B">지우기</button></div></div>
+    </div>
+    <input type="file" id="bizFile" accept="image/*" hidden>
+    <p class="biz-tip" id="bizMsg">명함을 가로로 놓고 화면에 꽉 차게 찍어 주세요. 명함 사진은 <b>이 휴대폰에만 저장</b>되고 서버로 보내지 않습니다.</p>
+  </div>
+  <div class="dlg-foot"><span></span><button type="button" class="btn primary" data-bclose>완료</button></div>
 </dialog>
 
 <dialog id="dlg">
@@ -2473,6 +2505,14 @@ async function makePdf() {
       const st = doc.createElement('style'); st.textContent = PDF_CSS; doc.head.appendChild(st);
       const r = doc.getElementById('results');
       Object.assign(r.style, { width: '760px', boxShadow: 'none', borderRadius: '0', border: '0' });
+      // 내 명함 (설정에서 켠 경우): 결과지 맨 위에 앞·뒷면 나란히
+      const cards = bizCards();
+      if (cards.length) {
+        const box = doc.createElement('div');
+        box.style.cssText = 'display:flex;justify-content:center;gap:16px;padding:14px 22px;background:#fff;border-bottom:1px solid #e5e8eb';
+        cards.forEach(src => { const im = doc.createElement('img'); im.src = src; im.style.cssText = 'height:136px;width:auto;max-width:340px;object-fit:contain;border:1px solid #e5e8eb;border-radius:6px;box-shadow:0 1px 4px #0000001a'; box.appendChild(im); });
+        r.insertBefore(box, r.firstChild);
+      }
       // 월 상환 예정표는 3개월까지만
       r.querySelectorAll('.rp-sec').forEach(x => { if (/월 상환 예정표/.test(x.querySelector('h3')?.textContent || '')) x.querySelectorAll('tr').forEach((tr, i) => { if (i > 3) tr.remove(); }); });
     }
@@ -2584,6 +2624,53 @@ $('#pdfPrint').onclick = () => withFile('pdf', file => {
   setTimeout(() => URL.revokeObjectURL(url), 120000);
 });
 $$('[data-pclose]').forEach(b => b.onclick = () => $('#pdfDlg').close());
+/* ---------- 내 명함: 앞·뒷면 사진을 이 기기(localStorage)에만 저장, 켜 두면 결과지 맨 위에 들어감 ---------- */
+const BIZ = { F: 'bizCardF', B: 'bizCardB', on: 'bizCardOn' };
+const bizGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const bizSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); return true; } catch (e) { return false; } };
+// 결과지에 넣을 명함 (꺼져 있거나 사진이 없으면 빈 목록)
+function bizCards() { return bizGet(BIZ.on) === '1' ? [bizGet(BIZ.F), bizGet(BIZ.B)].filter(Boolean) : []; }
+function bizRender() {
+  ['F', 'B'].forEach(s => {
+    const src = bizGet(BIZ[s]);
+    $('#bizPv' + s).innerHTML = src ? `<img src="${src}" alt="">` : `<span>명함 ${s === 'F' ? '앞' : '뒷'}면 사진</span>`;
+    $(`[data-bdel="${s}"]`).disabled = !src;
+    $(`[data-bpick="${s}"]`).textContent = src ? '사진 바꾸기' : '사진 넣기';
+  });
+  $('#bizOn').checked = bizGet(BIZ.on) === '1';
+  const n = bizCards().length;
+  $('#bizState').textContent = n ? `결과지에 넣는 중 (${n === 2 ? '앞·뒷면' : '1장'})` : bizGet(BIZ.F) || bizGet(BIZ.B) ? '꺼짐' : '등록 안 함';
+}
+// 사진을 가로 최대 1000px JPG 로 줄여서 저장 (휴대폰 사진 그대로는 너무 큼)
+const bizShrink = file => new Promise((ok, no) => {
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); no(new Error('image')); };
+  im.src = url;
+});
+let bizSide = 'F';
+$('#bizOpen').onclick = () => { bizRender(); $('#bizDlg').showModal(); };
+$$('[data-bpick]').forEach(b => b.onclick = () => { bizSide = b.dataset.bpick; $('#bizFile').value = ''; $('#bizFile').click(); });
+$$('[data-bdel]').forEach(b => b.onclick = () => { bizSet(BIZ[b.dataset.bdel], ''); bizRender(); });
+$('#bizFile').onchange = async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    const data = await bizShrink(f);
+    if (!bizSet(BIZ[bizSide], data)) throw new Error('save');
+    if (!bizGet(BIZ.on) && bizSide === 'F') bizSet(BIZ.on, '1');   // 처음 앞면을 넣으면 자동으로 켬
+  } catch (err) { $('#bizMsg').textContent = '사진을 넣지 못했습니다. 다른 사진으로 다시 해 주세요.'; }
+  bizRender();
+};
+$('#bizOn').onchange = e => { bizSet(BIZ.on, e.target.checked ? '1' : ''); bizRender(); };
+// 명함 창을 닫으면: 결과공유 창이 열려 있으면 명함이 반영되게 결과지를 다시 만듦
+$$('[data-bclose]').forEach(b => b.onclick = () => $('#bizDlg').close());
+$('#bizDlg').addEventListener('close', () => { if ($('#pdfDlg').open) $('#btnPdf').click(); });
+bizRender();
 // 예전 고객관리(cs_pro) 연동에서 이 기기에 남긴 주소 지우기 (연동은 없앰)
 try { localStorage.removeItem('csproUrl'); } catch (e) {}
 // 크롬으로 넘어온 경우: 입력 내용을 채운 뒤 PDF 창을 바로 띄움
