@@ -862,7 +862,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
         </div>
         <div class="field full">
           <span class="flabel">금리유형 (스트레스 DSR 가산금리)</span>
-          <div class="seg" id="segRtype"></div>
+          <div class="seg seg-even" id="segRtype"></div>
         </div>
         <div class="field full">
           <span class="flabel">상환방식</span>
@@ -1000,7 +1000,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
         </div>
         <div class="field full">
           <span class="flabel">금리유형 (스트레스 DSR 가산금리)</span>
-          <div class="seg" id="segERtype"></div>
+          <div class="seg seg-even" id="segERtype"></div>
         </div>
         <div class="field full">
           <span class="flabel">상환방식</span>
@@ -1265,7 +1265,9 @@ const DEFAULTS = {
   grace:  { buyMax: 1, equityMax: 10, deemDiv: 3, deemTerm: 10 }
 };
 const REGIONS = { metro: '수도권', reg: '규제지역', local: '지방' };
-const RTYPES  = { variable: '변동금리', mixed: '혼합형', periodic: '5년 주기형' };
+const RTYPES  = { variable: '변동금리', mixed: '혼합형', periodic: '5년 주기형', periodic10: '10년 주기형' };
+// 10년 주기형: 스트레스 기준값은 주기형과 같고, 고정기간만 10년으로 봄 (예: 30년 만기 → 5년형 40% · 10년형 30% 적용)
+const RBASE = k => k === 'periodic10' ? 'periodic' : k;
 const HOUSES  = { none: '무주택', one: '1주택 (본인·배우자)', member: '본인·배우자 무주택 · 세대원 유주택', multi: '다주택' };
 const LOAN_TYPES = {
   mort:    '주택담보대출',
@@ -1339,6 +1341,7 @@ function korMan(v) {                       // 만원 → "3억 2,000만원"
 const won = man => Math.round(man * 10000).toLocaleString() + '원';
 const pct = v => isFinite(v) ? v.toFixed(2) + '%' : '—';
 const fx = v => (+v).toFixed(1);
+const fxs = v => { const n = +(+v).toFixed(3); return n % 1 ? String(n) : n.toFixed(1); };   // 스트레스 가산금리: 0.225 · 0.15 처럼 실제 값 그대로
 
 /* ---------- 상환 계산 ---------- */
 // DSR 연간 원리금
@@ -1472,9 +1475,9 @@ function buildSegs() {
   $('#seominNote').textContent = `(규제지역 LTV 최대 ${S.ltv.seomin}%)`;
   const er = $('input[name=eRegion]:checked')?.value || 'metro', et = $('input[name=eRtype]:checked')?.value || 'variable';
   $('#segERegion').innerHTML = segHTML('eRegion', Object.fromEntries(Object.entries(EREG).map(([k, v]) => [k, `${v}<small>현행 ${eNowLtv(k)}% · 6.27 이전 ${S.equity.preLtv[k]}%${ESUB[k] ? '<br>' + ESUB[k] : ''}</small>`])), EREG[er] ? er : 'metro');
-  $('#segERtype').innerHTML = segHTML('eRtype', Object.fromEntries(Object.entries(RTYPES).map(([k, v]) => [k, `${v}<small>스트레스 +${fx(S.stress[k])}%p · 지방 +${S.stressLocal[k]}%p</small>`])), et);
+  $('#segERtype').innerHTML = segHTML('eRtype', Object.fromEntries(Object.entries(RTYPES).map(([k, v]) => [k, `${v}<small>스트레스 +${fx(stressOf(k, false, 30))}%p · 지방 +${stressOf(k, true, 30)}%p</small>`])), et);
   $('#eMultiLbl').textContent = `LTV −${S.equity.multiCut}%p`;
-  $('#segRtype').innerHTML = segHTML('mRtype', Object.fromEntries(Object.entries(RTYPES).map(([k, v]) => [k, `${v}<small>스트레스 +${fx(S.stress[k])}%p · 지방 +${S.stressLocal[k]}%p</small>`])), t);
+  $('#segRtype').innerHTML = segHTML('mRtype', Object.fromEntries(Object.entries(RTYPES).map(([k, v]) => [k, `${v}<small>스트레스 +${fx(stressOf(k, false, 30))}%p · 지방 +${stressOf(k, true, 30)}%p</small>`])), t);
   $('#jStressLbl').textContent = `수도권·규제: DSR · 최대 ${korMan(S.jeonse.capOne)}`;
   $('#jSgiLbl').textContent = `최대 ${korMan(S.jeonse.capSgi)}`; $('#jHugLbl').textContent = `최대 ${korMan(S.jeonse.capHug)} · 증빙소득만`;
   $('#jMemberLbl').textContent = `DSR 적용 · 최대 ${korMan(S.jeonse.capMember)}`;
@@ -1489,12 +1492,13 @@ function buildSegs() {
 // 혼합형·주기형은 [고정기간(5년) ÷ 만기] 비중에 따라 적용비율이 낮아짐 (금융위 3단계 스트레스 DSR 시행방안 2025.5.20 <표3>)
 //  · 설정값(혼합·주기)은 '30% 미만' 칸(예: 30년 만기 5~9년 고정) 기준 → 비중이 커지면 아래 배수를 곱함
 //  · 30%미만 / 30~50% / 50~70% / 70% 이상 · 3단계: 혼합 80·60·40·0%, 주기 40·30·20·0% · 2단계(지방): 혼합 60·40·20·0%, 주기 30·20·10·0%
-const FIX_YEARS = 5;
-const shareCol = years => { const r = FIX_YEARS / (+years || 30); return r < 0.3 ? 0 : r < 0.5 ? 1 : r < 0.7 ? 2 : 3; };
+//  · 고정기간: 혼합형·5년 주기형 5년, 10년 주기형 10년
+const FIX_YEARS = { mixed: 5, periodic: 5, periodic10: 10 };
+const shareCol = (years, fix = 5) => { const r = fix / (+years || 30); return r < 0.3 ? 0 : r < 0.5 ? 1 : r < 0.7 ? 2 : 3; };
 const SHARE_X = { s3: [1, 0.75, 0.5, 0], s2: [1, 2 / 3, 1 / 3, 0] };
-const shareX = (rtype, years, local) => rtype === 'variable' ? 1 : SHARE_X[local ? 's2' : 's3'][shareCol(years)];
+const shareX = (rtype, years, local) => rtype === 'variable' ? 1 : SHARE_X[local ? 's2' : 's3'][shareCol(years, FIX_YEARS[rtype] || 5)];
 const r3 = v => Math.round(v * 1000) / 1000;
-const stressOf = (rtype, local, years) => r3((local ? S.stressLocal : S.stress)[rtype] * shareX(rtype, years, local));
+const stressOf = (rtype, local, years) => r3((local ? S.stressLocal : S.stress)[RBASE(rtype)] * shareX(rtype, years, local));
 // 수도권·규제지역은 만기 상한(기본 30년), 지방은 40년까지
 function syncYears(sel, local, exc) {
   const max = exc ? num(S.exc.term) || 40 : local ? 40 : num(S.term.capMax) || 30, cur = +sel.value || 30;
@@ -1761,7 +1765,7 @@ function renderMort() {
   // 규제 예외 단지(경과규정): 수도권·규제지역만 · 금액 상한 없음 · 규제 전 LTV · 규제 전 스트레스 · 만기 40년
   const exc = $('#mExc').checked && region !== 'local';
   const excKey = region === 'reg' ? $('input[name=mExcReg]:checked').value : 'metro';
-  const stressAll = k => exc ? r3(S.exc.stress[k] * shareX(k, years, false)) : stressOf(k, region === 'local', years);
+  const stressAll = k => exc ? r3(S.exc.stress[RBASE(k)] * shareX(k, years, false)) : stressOf(k, region === 'local', years);
   const add = stressAll(rtype), sRate = rate + add;
 
   const newA = dsrPay(L, rate, years, method, grace);
@@ -1866,7 +1870,7 @@ function renderMort() {
     ${sec(3, '스트레스 DSR 산정', `
       <div class="formula">
         <span><b>실제 금리</b>${rate.toFixed(2)}%</span><i>+</i>
-        <span><b>스트레스 (${RTYPES[rtype]})</b>${fx(add)}%p</span><i>=</i>
+        <span><b>스트레스 (${RTYPES[rtype]})</b>${fxs(add)}%p</span><i>=</i>
         <span class="res"><b>DSR 산정금리</b>${sRate.toFixed(2)}%</span>
       </div>
       <div class="legend">${Object.entries(RTYPES).map(([k, v]) => `<span class="${k === rtype ? 'on' : ''}">${v} ${stressAll(k)}%</span>`).join('')}${region === 'local' ? '<span>지방 기준</span>' : exc ? '<span>규제 예외 단지</span>' : ''}${shareCol(years) ? `<span>고정 ${FIX_YEARS}년 ÷ 만기 ${years}년 = ${Math.round(FIX_YEARS / years * 100)}% → 혼합·주기 적용비율 낮춤</span>` : ''}</div>
@@ -2040,7 +2044,7 @@ function renderEquity() {
     ${sec(++n, '스트레스 DSR 산정', `
       <div class="formula">
         <span><b>실제 금리</b>${rate.toFixed(2)}%</span><i>+</i>
-        <span><b>스트레스 (${RTYPES[rtype]})</b>${fx(add)}%p</span><i>=</i>
+        <span><b>스트레스 (${RTYPES[rtype]})</b>${fxs(add)}%p</span><i>=</i>
         <span class="res"><b>DSR 산정금리</b>${sRate.toFixed(2)}%</span>
       </div>
       <dl class="kv">
@@ -2898,7 +2902,7 @@ if (RESTORED) setTimeout(() => { const n = $('#noticeDlg'); if (n.open) n.close(
     if (/생애\s*최초/.test(t)) R.first = true;
     R.region = /지방|부산|대구|광주|대전|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주/.test(t) ? 'local'
       : /규제\s*지역|서울|강남|서초|송파|용산|과천|분당/.test(t) ? 'reg' : /수도권|경기|인천/.test(t) ? 'metro' : '';
-    R.rtype = /주기형?/.test(t) ? 'periodic' : /혼합|고정/.test(t) ? 'mixed' : /변동/.test(t) ? 'variable' : '';
+    R.rtype = /10\s*년\s*주기/.test(t) ? 'periodic10' : /주기형?/.test(t) ? 'periodic' : /혼합|고정/.test(t) ? 'mixed' : /변동/.test(t) ? 'variable' : '';
     return R;
   }
 
@@ -2906,7 +2910,7 @@ if (RESTORED) setTimeout(() => { const n = $('#noticeDlg'); if (n.open) n.close(
   const TABN = { mort: '주택구입자금', equity: '주담대(자담)', jeonse: '전세자금대출' };
   const RGN = { local: '지방', reg: '규제지역', metro: '수도권' };
   const HSN = { none: '무주택', one: '1주택', multi: '다주택' };
-  const RTN = { variable: '변동금리', mixed: '혼합형', periodic: '5년 주기형' };
+  const RTN = { variable: '변동금리', mixed: '혼합형', periodic: '5년 주기형', periodic10: '10년 주기형' };
   const ymdTxt = d => `${d.ymd.slice(0, 4)}-${d.ymd.slice(4, 6)}-${d.ymd.slice(6)}` + (d.age !== undefined ? ` (만 ${d.age}세로 추정)` : d.yearOnly ? ' (연도만 말함)' : '');
   function items(R) {
     const L = [], add = (label, text) => L.push({ label, text });
