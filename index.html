@@ -2452,34 +2452,45 @@ const UA = navigator.userAgent;
 const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA));
 const escH = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const canShareFile = f => { try { return !!(f && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
-$('#btnPdf').onclick = async () => {
+// 창을 열자마자 버튼을 바로 누를 수 있게 하고, 결과지는 뒤에서 만듦 → 버튼을 누르면 다 만들어지는 대로 바로 공유
+let filesReady = null;
+const TIP = () => IS_MOBILE
+  ? '<b>[PDF로 공유]</b>나 <b>[이미지로 공유]</b>를 누르고 공유 창에서 <b>카카오톡</b>(나와의 채팅·고객 채팅방)이나 <b>메시지</b>(문자)를 고르세요.'
+  : '<b>[결과 인쇄]</b>를 누르면 바로 인쇄할 수 있습니다.<br>카카오톡으로 보내려면 <b>[PDF 저장]</b>이나 <b>[이미지 저장]</b> 후 저장된 파일을 <b>카카오톡 PC 대화창에 끌어다 놓으세요</b>.';
+$('#btnPdf').onclick = () => {
   const d = $('#pdfDlg'), msg = $('#pdfMsg');
   // 휴대폰: [PDF로 공유] [이미지로 공유] 두 개만 · PC: [PDF 저장] [이미지 저장] [결과 인쇄]
-  const B = ['#pdfShare', '#imgShare', '#pdfSave', '#imgSave', '#pdfPrint'];
   $('#pdfShare').hidden = $('#imgShare').hidden = !IS_MOBILE;
   $('#pdfSave').hidden = $('#imgSave').hidden = $('#pdfPrint').hidden = IS_MOBILE;
-  B.forEach(id => $(id).disabled = true);
-  msg.textContent = '결과지를 PDF·이미지로 만드는 중입니다…';
+  ['#pdfShare', '#imgShare', '#pdfSave', '#imgSave', '#pdfPrint'].forEach(id => $(id).disabled = false);
+  pdfFile = imgFile = null;
+  msg.innerHTML = TIP();
   if (!d.open) d.showModal();
-  try {
+  const job = filesReady = (async () => {
     const { pdf: blob, img } = await makePdf();
     const base = pdfName();
-    pdfFile = new File([blob], base + '.pdf', { type: 'application/pdf' });
-    imgFile = img ? new File([img], base + '.jpg', { type: 'image/jpeg' }) : null;
-    if (IS_MOBILE) $('#imgShare').hidden = !imgFile;
-    else $('#imgSave').hidden = !imgFile;
-    B.forEach(id => $(id).disabled = false);
-    const tip = IS_MOBILE
-      ? '<b>[PDF로 공유]</b>·<b>[이미지로 공유]</b>를 누른 뒤 공유 창에서 <b>카카오톡</b>(나와의 채팅·고객 채팅방)이나 <b>메시지</b>(문자)를 고르세요.'
-      : '<b>[결과 인쇄]</b>를 누르면 바로 인쇄할 수 있습니다.<br>카카오톡으로 보내려면 <b>[PDF 저장]</b>이나 <b>[이미지 저장]</b> 후 저장된 파일을 <b>카카오톡 PC 대화창에 끌어다 놓으세요</b>.';
-    msg.innerHTML = `<b>${escH(pdfFile.name)}</b> (${Math.max(1, Math.round(blob.size / 1024))}KB)` +
-      (imgFile ? `<br><b>${escH(imgFile.name)}</b> (${Math.max(1, Math.round(imgFile.size / 1024))}KB)` : '') + '<br>' + tip;
-  } catch (err) {
-    msg.textContent = 'PDF를 만들지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.';
-  }
+    const p = new File([blob], base + '.pdf', { type: 'application/pdf' });
+    const i = img ? new File([img], base + '.jpg', { type: 'image/jpeg' }) : null;
+    if (job === filesReady) { pdfFile = p; imgFile = i; }
+    return { pdf: p, img: i };
+  })();
+  job.catch(() => { if (job === filesReady) msg.textContent = '결과지를 만들지 못했습니다. 인터넷 연결을 확인한 뒤 [결과공유]를 다시 눌러 주세요.'; });
 };
+// 버튼을 눌렀을 때 아직 만드는 중이면 기다렸다가 그 파일로 진행
+async function withFile(kind, run) {
+  if (!filesReady) return;
+  const ready = kind === 'img' ? imgFile : pdfFile;
+  if (ready) return run(ready, true);
+  const msg = $('#pdfMsg');
+  msg.textContent = '결과지를 만드는 중입니다… 잠시만 기다려 주세요.';
+  let files;
+  try { files = await filesReady; } catch (e) { return; }
+  msg.innerHTML = TIP();
+  const f = kind === 'img' ? files.img : files.pdf;
+  if (f) return run(f, false);
+}
 // 파일 공유 (PDF·이미지 공통) · 이 브라우저가 파일 공유를 못 하면(삼성 인터넷의 PDF 등) 휴대폰에 저장하고 안내
-async function shareFile(f, kind) {
+async function shareFile(f, kind, fresh = true) {
   if (!f) return;
   const label = kind === 'img' ? '이미지' : 'PDF';
   const fallback = () => {
@@ -2492,6 +2503,11 @@ async function shareFile(f, kind) {
   try { await navigator.share({ files: [f] }); $('#pdfDlg').close(); }
   catch (err) {
     if (err.name === 'AbortError') return;   // 공유 창을 그냥 닫은 경우
+    // 만드는 데 오래 걸려 브라우저가 '누른 직후'로 보지 않은 경우: 이제 준비됐으니 한 번 더 누르면 바로 공유됨
+    if (err.name === 'NotAllowedError' && !fresh) {
+      $('#pdfMsg').innerHTML = `결과지가 준비됐습니다. <b>[${label}로 공유]</b>를 한 번 더 눌러 주세요.`;
+      return;
+    }
     fallback();
   }
 }
@@ -2501,13 +2517,12 @@ const saveFile = f => {
   a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
-$('#pdfShare').onclick = () => shareFile(pdfFile, 'pdf');
-$('#imgShare').onclick = () => shareFile(imgFile, 'img');
-$('#pdfSave').onclick = () => saveFile(pdfFile);
-$('#imgSave').onclick = () => saveFile(imgFile);
-$('#pdfPrint').onclick = () => {
-  if (!pdfFile) return;
-  const url = URL.createObjectURL(pdfFile);
+$('#pdfShare').onclick = () => withFile('pdf', (f, fresh) => shareFile(f, 'pdf', fresh));
+$('#imgShare').onclick = () => withFile('img', (f, fresh) => shareFile(f, 'img', fresh));
+$('#pdfSave').onclick = () => withFile('pdf', f => saveFile(f));
+$('#imgSave').onclick = () => withFile('img', f => saveFile(f));
+$('#pdfPrint').onclick = () => withFile('pdf', file => {
+  const url = URL.createObjectURL(file);
   $('#pdfPrintFrame')?.remove();
   const f = document.createElement('iframe');
   f.id = 'pdfPrintFrame'; f.src = url;
@@ -2517,7 +2532,7 @@ $('#pdfPrint').onclick = () => {
   }, 300);
   document.body.appendChild(f);
   setTimeout(() => URL.revokeObjectURL(url), 120000);
-};
+});
 $$('[data-pclose]').forEach(b => b.onclick = () => $('#pdfDlg').close());
 // 예전 고객관리(cs_pro) 연동에서 이 기기에 남긴 주소 지우기 (연동은 없앰)
 try { localStorage.removeItem('csproUrl'); } catch (e) {}
