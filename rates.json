@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T04:15:52.648Z",
+ "updated": "2026-12-18T05:00:36.534Z",
  "data": {
   "mort": {
    "variable": {
@@ -78,32 +78,50 @@
    },
    "periodic": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-18",
+    "at": "2026-12-18T05:00:35.557Z",
     "banks": {
      "kb": {
-      "rate": 5.22,
+      "rate": 4.95,
       "fee": 0.75
      },
      "woori": {
-      "rate": 5.39,
+      "rate": 4.96,
       "fee": 0.93
      },
      "shinhan": {
-      "rate": 4.83,
+      "rate": 4.6,
       "fee": 0.69
      },
      "hana": {
-      "rate": 4.87,
+      "rate": 4.72,
       "fee": 0.78
      },
      "ibk": {
-      "rate": 5.15,
-      "fee": 0.61
+      "rate": 4.98,
+      "fee": 0.61,
+      "idx": "jung"
      },
      "nh": {
-      "rate": 4.95,
+      "rate": 4.7,
       "fee": 0.93
      }
+    }
+   },
+   "periodic10": {
+    "sample": false,
+    "asof": "2026-12-18",
+    "at": "2026-12-18T05:00:35.557Z",
+    "banks": {
+     "kb": {},
+     "woori": {},
+     "shinhan": {},
+     "hana": {},
+     "ibk": {
+      "rate": 5.02,
+      "idx": "jung"
+     },
+     "nh": {}
     }
    }
   },
