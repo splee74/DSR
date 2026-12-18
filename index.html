@@ -513,6 +513,15 @@ dialog{border-radius:10px}
 .biz-btns{display:grid;gap:6px}
 .biz-btns .btn{padding:8px 6px;font-size:13.5px}
 .biz-tip{margin:12px 0 0;font-size:12.5px;color:var(--muted);line-height:1.6;word-break:keep-all}
+/* 결과지 중요 항목은 빨간 글씨: 요약의 금액·DSR, DSR·DTI·LTV 수치, 최대 가능금액, 희망금액·금리·소요자금, 산정금리 */
+#results .summary .hl,#results .summary b{color:var(--key)}
+#results .kpi:not(.na) .v{color:var(--key)}
+#results .amount strong,#results .amount div.b2 strong{color:var(--key)}
+#results .cond .key dd,#results .cond .key dd b{color:var(--key);font-weight:700}
+#results .formula span:first-child,#results .formula span.res{color:var(--key)}
+:root{--key:#d92d20}
+:root[data-theme="dark"]{--key:#ff6b5e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--key:#ff6b5e}}
 dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 .exit-foot{justify-content:stretch}.exit-foot .btn{flex:1;min-height:46px;font-size:16px}
 .exit-tip{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10001;background:#222d;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
@@ -1528,7 +1537,9 @@ function maxTable(rows) {
     ${rows.map(r => `<tr class="${r.bind ? 'bind' : ''}"><td>${r.label}</td><td>${r.text ?? korMan(r.v)}</td></tr>`).join('')}</table></div>`;
 }
 const pickMin = items => items.reduce((a, b) => (b.v < a.v ? b : a));
-const cond = rows => `<dl class="cond">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+// 상담 조건 표: 대출 희망금액 · 실제 금리 · 소요자금은 중요 항목(빨간 글씨)
+const KEY_ROW = /^(대출 희망금액|금리 \(실제\)|소요자금)/;
+const cond = rows => `<dl class="cond">${rows.map(([k, v]) => `<div${KEY_ROW.test(k) ? ' class="key"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const sec = (n, title, body, sub = '') => `<section class="rp-sec"><h3><em>${String(n).padStart(2, '0')}</em>${title}${sub ? ` <small>${sub}</small>` : ''}</h3>${body}</section>`;
 function reportHead(eyebrow, title) {
   const c = $('#custName').value.trim(), d = $('#cdate').value, age = ageNow();
