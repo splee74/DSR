@@ -2508,10 +2508,18 @@ async function makePdf() {
       // 내 명함 (설정에서 켠 경우): 결과지 맨 위에 앞·뒷면 나란히
       const cards = bizCards();
       if (cards.length) {
+        // 녹색 윗줄을 결과지 맨 위로 옮기고, 그 아래 "담당 상담사" 칸에 명함을 크게 → 결과지와 한 덩어리로 보이게
         const box = doc.createElement('div');
-        box.style.cssText = 'display:flex;justify-content:center;gap:16px;padding:14px 22px;background:#fff;border-bottom:1px solid #e5e8eb';
-        cards.forEach(src => { const im = doc.createElement('img'); im.src = src; im.style.cssText = 'height:136px;width:auto;max-width:340px;object-fit:contain;border:1px solid #e5e8eb;border-radius:6px;box-shadow:0 1px 4px #0000001a'; box.appendChild(im); });
+        box.style.cssText = 'border-top:4px solid var(--brand);background:#f6f8f7;padding:12px 22px 16px;border-bottom:1px solid #e5e8eb';
+        const cap = doc.createElement('div');
+        cap.textContent = '담당 상담사';
+        cap.style.cssText = 'font-size:12px;font-weight:700;color:var(--brand-ink);margin-bottom:8px';
+        const row = doc.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:center;gap:14px';
+        cards.forEach(src => { const im = doc.createElement('img'); im.src = src; im.style.cssText = 'width:330px;height:auto;max-height:200px;object-fit:contain;background:#fff;border:1px solid #dfe3e6;border-radius:8px;box-shadow:0 2px 6px #00000014'; row.appendChild(im); });
+        box.append(cap, row);
         r.insertBefore(box, r.firstChild);
+        const head = r.querySelector('.rp-head'); if (head) head.style.borderTop = '0';
       }
       // 월 상환 예정표는 3개월까지만
       r.querySelectorAll('.rp-sec').forEach(x => { if (/월 상환 예정표/.test(x.querySelector('h3')?.textContent || '')) x.querySelectorAll('tr').forEach((tr, i) => { if (i > 3) tr.remove(); }); });
