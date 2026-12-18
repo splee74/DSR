@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14T00:33:19.996Z",
+ "updated": "2026-12-18T04:15:52.648Z",
  "data": {
   "mort": {
    "variable": {
@@ -287,27 +287,30 @@
    },
    "sgiFix": {
     "sample": false,
-    "asof": "2026-12-09",
+    "asof": "2026-12-18",
+    "at": "2026-12-18T04:15:52.154Z",
     "banks": {
      "kb": {
-      "rate": 5.31,
+      "rate": 5.13,
       "fee": 0.96
      },
      "woori": {
-      "rate": 5.49,
+      "rate": 5.18,
       "fee": 0.76
      },
      "shinhan": {
-      "rate": 4.64,
+      "rate": 4.51,
       "fee": 0.85
      },
      "hana": {
-      "rate": 5.11,
+      "rate": 4.99,
       "fee": 0.59
      },
-     "ibk": {},
+     "ibk": {
+      "rate": 5.2
+     },
      "nh": {
-      "rate": 4.54,
+      "rate": 4.4,
       "fee": 0.93
      }
     }
