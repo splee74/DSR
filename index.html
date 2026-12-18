@@ -420,7 +420,7 @@ dialog{border-radius:10px}
 /* 메뉴탭: 오른쪽에 메뉴가 더 있으면 ▶ 표시 (누르면 오른쪽으로 밀기) */
 .tabwrap{order:3;width:100%;position:relative;min-width:0}
 .tab-more{position:absolute;top:1px;right:0;bottom:0;width:40px;border:0;padding:0 2px 0 14px;background:linear-gradient(90deg,transparent,var(--header-solid) 55%);color:var(--brand);font-size:13px;display:flex;align-items:center;justify-content:flex-end;cursor:pointer}
-#futBody[hidden]{display:none}
+#futBody[hidden],#futureBox[hidden]{display:none}
 /* 시작 화면 */
 /* 시작 화면: 그림 두 장 중 하나를 골라 들어감 (DSR 계산기 → 주택구입자금 · 은행금리비교 → bank.html)
    바탕은 흐린 같은 그림, 아래 가운데 dsr1.co.kr 은 실제 글자 */
@@ -1561,12 +1561,14 @@ function futureCalc() {
   const manual = $('#futManual').checked;
   const me = futureOne(num($('#income').value), ageNow(), col, manual ? $('#futRateMe').value.trim() : undefined, incTypes().me);
   const sp = spOn && !incTypes().blocked ? futureOne(num($('#spouse').value), ageOf($('#spBirth').value), col, manual ? $('#futRateSp').value.trim() : undefined, incTypes().sp) : null;
-  const use = $('#futUse').checked;
+  const use = $('#futUse').checked && futAllowed();
   me.apply = use && me.ok && $('#futureOn').checked;
   if (sp) sp.apply = use && sp.ok && $('#futureSpOn').checked;
   return { years, col, me, sp, any: me.apply || !!(sp && sp.apply) };
 }
 let futTblOpen = true;   // 장래소득 표 펼침 여부
+// 장래 예상소득: 주택구입자금 탭 + 본인 증빙소득일 때만 (그 밖에는 칸을 숨기고 반영하지 않음)
+const futAllowed = () => tab === 'mort' && $('input[name=incType]:checked').value === '증빙소득';
 function renderFuture(f) {
   const colTerm = f.col >= 0 ? FUTURE_TERMS[f.col] : null;
   const cls = (i, j) => j !== f.col || f.me.manual ? '' : [f.me.ok && f.me.row === i ? 'on' : '', f.sp && f.sp.ok && f.sp.row === i ? 'on2' : ''].join(' ');
@@ -1580,12 +1582,12 @@ function renderFuture(f) {
     ? `<div class="future-res"><b>${who}</b> · 만 ${p.age}세 · 대출기간 ${f.years}년(${colTerm.replace("<br>", " ")} 구간) → 증가율 <b>${p.rate.toFixed(1)}%</b><br>
        ${korMan(p.base)} → 장래 예상소득 <span class="hl">${korMan(p.fut)}</span>${p.apply ? ' <b>· DSR 반영</b>' : ''}</div>`
     : `<div class="future-res off"><b>${who}</b> · ${p.reason}</div>`;
+  $('#futureBox').hidden = !futAllowed();
   const use = $('#futUse').checked;
   $('#futBody').hidden = !use; $('#futFold').hidden = !use;
   $('#futFold').textContent = futTblOpen ? '표 접기 ▲' : '표 보기 ▼';
   const pick = !$('#futureOn').checked && !$('#futureSpOn').checked ? '<div class="future-res off">※ 반영할 사람(본인 · 배우자)을 위에서 체크하세요.</div>' : '';
-  const onlyMort = tab !== 'mort' ? '<div class="future-res off">※ 장래 예상소득은 주택구입자금 탭에서만 반영됩니다.</div>' : '';
-  $('#futureInfo').innerHTML = onlyMort + pick + line('본인', f.me) + (f.sp ? line('배우자', f.sp) : '') + (futTblOpen ? table +
+  $('#futureInfo').innerHTML = pick + line('본인', f.me) + (f.sp ? line('배우자', f.sp) : '') + (futTblOpen ? table +
     '<p class="small" style="color:var(--bad);margin:6px 0 0;font-size:11.5px;line-height:1.5">※ 여신심사 선진화를 위한 모범규준 및 통계청 연령대별 소득 통계에 따라 계산된 값으로, 30~34세, 35~39세는 은행별 적용 요율이 다르므로 증가율을 직접 넣는 것을 추천드립니다.</p>' : '');
   $('#futManualBox').hidden = !$('#futManual').checked;
   $('#futRateSpBox').hidden = !f.sp;
