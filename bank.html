@@ -255,6 +255,7 @@ dialog::backdrop{background:#0006}
   .mx:not(.grouped){table-layout:fixed}.mx .cell span{white-space:normal!important}.mx:not(.grouped) thead th:first-child{width:52px}
 }
 .mx-note:empty{display:none}
+.ed-jung{white-space:normal;word-break:keep-all;margin-top:4px;font-size:11.5px;color:var(--muted);line-height:1.35}.ed-jung[hidden]{display:none}
 /* 금리유형 보이기/숨기기 버튼 · 안내 문구 */
 .tsel{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .tsel:empty{display:none}
@@ -626,8 +627,10 @@ function baseKey(v, t) {
   const idx = v.idx || 'cofixNew', term = v.term || 6;
   return idx === 'bond' ? 'bond' + term : idx;
 }
+// 고정형 기준금리: 금융채(자동, 기본) 또는 중금채(기업은행 중소기업금융채권 · 자동 수집 없음 → '기준금리 직접' 값, 비우면 금융채 값)
+const isJung = (v, t) => TYPE[t].fixed && v.idx === 'jung';
 function baseName(v, t) {
-  if (TYPE[t].fixed) return TYPE[t].baseName;
+  if (TYPE[t].fixed) return isJung(v, t) ? TYPE[t].baseName.replace('금융채', '중금채') : TYPE[t].baseName;
   const idx = v.idx || 'cofixNew', term = v.term || 6;
   return `${IDX[idx].name} ${term}개월`;
 }
@@ -875,7 +878,7 @@ function renderMatrix() {
     const c = cells[t][i], sel = t === curType ? 'sel' : '';
     if (c.v.stop) return `<td class="${sel}"><button type="button" class="cell stop" data-type="${t}"><strong>취급중단</strong></button></td>`;
     if (!c.e) return `<td class="${sel}"><button type="button" class="cell none" data-type="${t}">–</button></td>`;
-    const line1 = TYPE[t].fixed ? (has(c.v.spread) ? `가산 +${c.v.spread.toFixed(2)}` : '') : `${IDX[c.v.idx || 'cofixNew'].name} <em class="term">${c.v.term || 6}개월</em>`;
+    const line1 = TYPE[t].fixed ? (has(c.v.spread) ? `${isJung(c.v, t) ? '중금채 · ' : ''}가산 +${c.v.spread.toFixed(2)}` : '') : `${IDX[c.v.idx || 'cofixNew'].name} <em class="term">${c.v.term || 6}개월</em>`;
     return `<td class="${sel} ${c.e.r === low[t] ? 'low' : ''}"><button type="button" class="cell" data-type="${t}"><strong>${pct(c.e.r)}</strong><span>${line1}${c.e.auto ? ' · 자동' : ''}</span>${has(c.v.fee) ? `<span class="fee">중도상환 ${c.v.fee.toFixed(2)}%</span>` : ''}</button></td>`;
   }).join('')}</tr>`).join('');
   $('#matrix').innerHTML = head + '<tbody>' + body + '</tbody>';
@@ -1052,7 +1055,7 @@ const numIn = (b, t, k, val, ph = '', u = '%') => `<div class="inp"><input id="e
 function typeRow(b, t, v, first) {
   const T = TYPE[t], prod = prodNow(), pm = pmaxOf(prod, t, b);
   const opt = (val, cur, label) => `<option value="${val}" ${String(val) === String(cur) ? 'selected' : ''}>${label}</option>`;
-  const base = T.fixed ? `<span class="ed-auto">${T.baseName} <b>${pct(BASE[T.base].rate)}</b> · 자동</span>`
+  const base = T.fixed ? `<div class="ed-pick"><div class="inp"><select id="ed-${b}-${t}-idx" data-sel="${b}" data-t="${t}" data-k="idx" aria-label="기준금리 종류">${opt('bond', v.idx === 'jung' ? 'jung' : 'bond', `${T.baseName} ${pct(BASE[T.base].rate)} · 자동`)}${opt('jung', v.idx === 'jung' ? 'jung' : 'bond', T.baseName.replace('금융채', '중금채') + ' · 직접 입력')}</select></div></div><div class="ed-jung" id="jung-${b}-${t}"${v.idx === 'jung' ? '' : ' hidden'}>아래 <b>기준금리 직접</b>에 중금채 금리 입력 (비우면 금융채 값)</div>`
     : `<div class="ed-pick"><div class="inp"><select id="ed-${b}-${t}-idx" data-sel="${b}" data-t="${t}" data-k="idx" aria-label="기준금리 종류">${Object.entries(IDX).map(([k, x]) => opt(k, v.idx || 'cofixNew', x.name)).join('')}</select></div>
        <div class="inp"><select id="ed-${b}-${t}-term" data-sel="${b}" data-t="${t}" data-k="term" aria-label="변동주기">${TERMS.map(m => opt(m, v.term || 6, m + '개월')).join('')}</select></div></div>`;
   const lbl = T.grp ? `<span class="tg ${GRPC[T.grp] || ''}">${esc(T.grp.replace('보증', ''))}</span>${esc(T.short)}` : esc(T.label);
@@ -1092,7 +1095,7 @@ function fillEditor(getSet = t => DATA[prodNow()][t], blankOnSample = true) {
 function readCell(id, t) {
   const v = {};
   FIELDS.forEach(([k]) => { const el = $(`#ed-${id}-${t}-${k}`); if (el && el.value.trim() !== '') v[k] = parseFloat(el.value); });
-  ['idx', 'term'].forEach(k => { const el = $(`#ed-${id}-${t}-${k}`); if (el) v[k] = k === 'term' ? +el.value : el.value; });
+  ['idx', 'term'].forEach(k => { const el = $(`#ed-${id}-${t}-${k}`); if (el && !(TYPE[t].fixed && el.value === 'bond')) v[k] = k === 'term' ? +el.value : el.value; });   // 고정형은 중금채일 때만 저장 (금융채 = 기본)
   const st = $(`#edBody [data-stop="${id}"][data-t="${t}"]`); if (st && st.checked) v.stop = true;
   return v;
 }
@@ -1210,7 +1213,7 @@ $('#edBody').addEventListener('keydown', e => {
   const nx = all[all.indexOf(el) + 1]; if (nx) { nx.focus(); nx.select(); } else el.blur();
 });
 $('#edBody').addEventListener('input', e => { if (e.target.dataset.pmax) { const id = e.target.dataset.pmax, t = e.target.dataset.t, x = parseFloat(e.target.value), m = PMAX[prodNow()]; m[t] = m[t] || {}; if (has(x)) m[t][id] = x; else delete m[t][id]; TOUCH.pmax.add(prodNow() + '.' + t + '.' + id); if (!ONLINE) saveLocal(realData()); else dirty = true; updCalc(); return; } const pl = e.target.closest('[data-plist]'); if (pl) syncPrefs(pl.dataset.plist); updCalc(); });
-$('#edBody').addEventListener('change', e => { if (e.target.dataset.stop) { e.target.closest('tr').classList.toggle('stopped', e.target.checked); updCalc(); return; } if (e.target.dataset.pon) { e.target.closest('.prow').classList.toggle('off', !e.target.checked); syncPrefs(e.target.dataset.pon); updCalc(); return; } if (e.target.dataset.pwarn) { e.target.closest('.prow').classList.toggle('warn', e.target.checked); syncPrefs(e.target.dataset.pwarn); return; } if (e.target.dataset.sel) updCalc(); });
+$('#edBody').addEventListener('change', e => { if (e.target.dataset.stop) { e.target.closest('tr').classList.toggle('stopped', e.target.checked); updCalc(); return; } if (e.target.dataset.pon) { e.target.closest('.prow').classList.toggle('off', !e.target.checked); syncPrefs(e.target.dataset.pon); updCalc(); return; } if (e.target.dataset.pwarn) { e.target.closest('.prow').classList.toggle('warn', e.target.checked); syncPrefs(e.target.dataset.pwarn); return; } if (e.target.dataset.sel) { const t = e.target.dataset.t, j = $(`#jung-${e.target.dataset.sel}-${t}`); if (j && e.target.dataset.k === 'idx') { j.hidden = e.target.value !== 'jung'; if (!j.hidden) { const tr = e.target.closest('tr'), det = tr.nextElementSibling; if (det && det.hidden) tr.querySelector('[data-more]').click(); } } updCalc(); } });
 $('#btnEdit').onclick = openEditor;
 $$('[data-edclose]').forEach(b => b.onclick = () => { stash(); $('#ed').close(); render(); if (dirty && ONLINE) toast('입력한 내용은 화면에 보관했습니다. 모두에게 보이려면 [저장]을 누르세요.'); });
 $('#edRoll').onclick = () => { const prod = prodNow(); BANKS.forEach(b => { const prefs = readPrefs(b.id); edKeys().forEach(t => { const e = eff({ ...readCell(b.id, t), prefs }, t, pmaxOf(prod, t, b.id)); if (e) { $(`#ed-${b.id}-${t}-prev`).value = e.r.toFixed(2); const r = $(`#ed-${b.id}-${t}-rate`); if (r.value !== '') r.value = ''; } }); }); updCalc(); $('#edMsg').textContent = '모든 은행·유형의 지금 실질적용금리를 전월 칸(▸ 안)으로 옮겼습니다. 이번 달 금리를 입력하고 저장하세요.'; };
