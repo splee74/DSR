@@ -453,6 +453,31 @@ dialog{border-radius:10px}
   font-size:min(4.6vw,22px);font-weight:800;letter-spacing:0;white-space:nowrap}
 #splash.out{opacity:0;pointer-events:none}
 #splash.hid{display:none}
+/* 휴대폰·태블릿: 입력 칸(상담 정보 · 소득 · 기존 대출 · 신규 대출 등) 여백을 약 70%로 줄여 작은 화면에서도 한눈에 */
+@media (max-width:1000px){
+  .layout{padding-block:11px;gap:11px}
+  .inputs .card{padding:14px 15px;margin-bottom:11px}
+  .inputs .card h2{margin-bottom:13px;padding-bottom:8px}
+  .inputs .grid2{gap:10px}
+  .inputs .grid3{gap:8px 10px}
+  .inputs .field{gap:4px}
+  .inputs .hint{min-height:13px;line-height:13px;margin-top:-1px}
+  .inputs .inp{min-height:38px}
+  .inputs .inp input,.inputs .inp select{padding:7px 0}
+  .inputs .seg span{padding:7px 4px;word-break:keep-all}
+  .inputs .seg-even span{min-height:50px}
+  .inputs .note{padding:7px 10px;line-height:1.6}
+  .inputs .inc-sum{padding:8px 10px}
+  .inputs .future{padding:10px}
+  .inputs #futBody{gap:7px}
+  .inputs .loan{padding:10px;margin-bottom:7px}
+  .inputs .loan-top{margin-bottom:7px}
+  .inputs .loan .del{width:38px;height:38px}
+  .inputs .loan-fields{gap:7px}
+  .inputs .add{padding:9px}
+  .inputs .empty{padding:3px 0 8px}
+  .inputs .other-rate{margin-bottom:11px}
+}
 dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 .exit-foot{justify-content:stretch}.exit-foot .btn{flex:1;min-height:46px;font-size:16px}
 .exit-tip{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10001;background:#222d;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
