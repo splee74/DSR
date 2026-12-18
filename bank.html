@@ -263,6 +263,7 @@ dialog::backdrop{background:#0006}
 .tsel button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
 .tsel button[aria-pressed="false"]{text-decoration:line-through}
 .mx-warn{margin:-6px 0 12px;font-size:11.5px;font-weight:400;color:var(--muted);opacity:.75;line-height:1.5}
+.mx .cell em.bsr{font-style:normal;font-weight:700;color:var(--sub)}
 .mx .cell em.term{font-style:normal;font-weight:800;color:var(--up)}
 .detail-h{margin:6px 0 -4px;font-size:16px;font-weight:800}
 .detail-h span{color:var(--ink)}
@@ -856,6 +857,12 @@ function renderBase() {
       '', BASE.bond5.date, 'bond') +
     `<p class="bt-note">COFIX는 매월 15일(휴일이면 다음 영업일) 오후 3시 1분, 금융채는 하루 4번(평일 저녁 7시·밤 11시, 다음 날 오전 9시·11시) 자동으로 가져옵니다${BASE.updated ? ` · 최근 확인 ${BASE.updated.slice(0, 10)}` : ''}</p>`;
 }
+// 고정형 칸 둘째 줄: 기준금리 종류·값 (+ 가산금리). 10년 주기형처럼 공시 금리만 있으면 '은행 공시'
+function fixLine(v, t) {
+  if (TYPE[t].pub && !has(v.spread) && !has(v.base)) return '은행 공시';
+  const bn = baseName(v, t), bs = baseOf(v, t);
+  return `${bn} <em class="bsr">${pct(bs.r)}</em>${has(v.spread) ? ` + 가산 ${v.spread.toFixed(2)}` : ''}`;
+}
 function renderMatrix() {
   const prod = prodNow();
   const cells = {}, low = {};
@@ -878,7 +885,7 @@ function renderMatrix() {
     const c = cells[t][i], sel = t === curType ? 'sel' : '';
     if (c.v.stop) return `<td class="${sel}"><button type="button" class="cell stop" data-type="${t}"><strong>취급중단</strong></button></td>`;
     if (!c.e) return `<td class="${sel}"><button type="button" class="cell none" data-type="${t}">–</button></td>`;
-    const line1 = TYPE[t].fixed ? (has(c.v.spread) ? `${isJung(c.v, t) ? '중금채 · ' : ''}가산 +${c.v.spread.toFixed(2)}` : '') : `${IDX[c.v.idx || 'cofixNew'].name} <em class="term">${c.v.term || 6}개월</em>`;
+    const line1 = TYPE[t].fixed ? fixLine(c.v, t) : `${IDX[c.v.idx || 'cofixNew'].name} <em class="term">${c.v.term || 6}개월</em>`;
     return `<td class="${sel} ${c.e.r === low[t] ? 'low' : ''}"><button type="button" class="cell" data-type="${t}"><strong>${pct(c.e.r)}</strong><span>${line1}${c.e.auto ? ' · 자동' : ''}</span>${has(c.v.fee) ? `<span class="fee">중도상환 ${c.v.fee.toFixed(2)}%</span>` : ''}</button></td>`;
   }).join('')}</tr>`).join('');
   $('#matrix').innerHTML = head + '<tbody>' + body + '</tbody>';
