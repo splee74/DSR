@@ -5,7 +5,7 @@
 //                 금융채 I(은행채) · 무보증 · AAA · 평가사 평균
 // GitHub Actions에서 실행:  node fetch-base-rates.mjs cofix | short | bond | all(직접 실행)
 //  · short : 매주 수요일 15:01 단기 COFIX 조회 (bond 실행 때도 함께 확인해 공휴일로 밀린 공시를 채움)
-//  · cofix : 매월 15~21일 15:01 실행되지만, 실제 조회는 "15일 이후 첫 영업일" 하루만
+//  · cofix : 공시일(15일, 휴일이면 다음 영업일)부터 이번 달 값을 받을 때까지 실행마다 조회 (bond 실행 때도 함께 확인)
 //  · bond  : 하루 4번(평일 19:05·23:05, 월~토 09:05·11:05) 조회, 빠진 평일 자동 채움
 //  · fill 2026-10-30 : 빠진 날 하루만 다시 조회 (.github/bond-fill-date 파일을 바꿔 올리면 자동 실행)
 // 실패한 값은 이전 값을 유지.
@@ -53,7 +53,11 @@ function cofixDay(now) {   // 이번 달 COFIX 공시일 = 15일, 휴일이면 �
 /* ── COFIX: 올해 엑셀에서 월별 공시 (이전 이력과 합쳐 최근 13개월 보관) ── */
 async function cofix() {
   const now = kstNow(), day = cofixDay(now);
-  if (MODE === 'cofix' && ymd(now) !== day) { console.log(`COFIX: 오늘은 공시일(${day})이 아님 — 조회 안 함`); return {}; }
+  // 공시일(15일·휴일이면 다음 영업일)부터, 이번 달 값을 받을 때까지 실행할 때마다 조회 (공시가 늦거나 실행이 빠져도 다음 실행에서 채움)
+  if (MODE !== 'all') {
+    if (ymd(now) < day) { console.log(`COFIX: 이번 달 공시일(${day}) 전 — 조회 안 함`); return {}; }
+    if (((prev.cofixNew || {}).date || '') >= day) { console.log(`COFIX: 이번 달(${day}) 값 이미 있음`); return {}; }
+  }
   const r = await fetch(`https://portal.kfb.or.kr/fingoods/cofix_excel_jan.php?BasicYear=${now.getUTCFullYear()}`, { headers: { ...UA, Referer: 'https://portal.kfb.or.kr/fingoods/cofix.php' } });
   if (!r.ok) throw new Error('COFIX 엑셀 HTTP ' + r.status);
   const map = new Map();
@@ -148,7 +152,7 @@ async function bonds(day) {
 const next = { ...prev }, errors = [], history = { ...(prev.history || {}) };
 const FILL = process.argv[3];
 if (MODE === 'fill' && !/^\d{4}-\d\d-\d\d$/.test(FILL || '')) { console.error('사용법: node fetch-base-rates.mjs fill 2026-10-30'); process.exit(1); }
-const jobs = { cofix: [cofix], short: [cofixShort], bond: [() => bonds(), cofixShort], all: [cofix, cofixShort, () => bonds()], fill: [() => bonds(FILL)] }[MODE];
+const jobs = { cofix: [cofix], short: [cofixShort], bond: [() => bonds(), cofixShort, cofix], all: [cofix, cofixShort, () => bonds()], fill: [() => bonds(FILL)] }[MODE];
 if (!jobs) { console.error('사용법: node fetch-base-rates.mjs cofix | short | bond | all | fill 날짜'); process.exit(1); }
 for (const job of jobs) {
   try { const { hist, ...vals } = await job(); Object.assign(next, vals); Object.assign(history, hist); }
