@@ -3,6 +3,10 @@
    - 아이폰·아이패드·PC, 설치한 앱 안(DSRApp·UA 표시), 관리자 기기(bankAdminToken)는 그대로 사용
    - privacy.html 등 이 파일을 넣지 않은 페이지는 누구나 볼 수 있음 */
 (() => {
+  // 스토어에 정식 공개(프로덕션 출시)되면 true 로 바꿈 — 그 전에는 차단 화면·시작 화면 설치 버튼 모두 안 보임
+  const ON = false;
+  window.DSRStoreLive = ON;
+  if (!ON) return;
   const PKG = 'kr.co.dsr1.app';
   const STORE = 'https://play.google.com/store/apps/details?id=' + PKG;
   const ua = navigator.userAgent;

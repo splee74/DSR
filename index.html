@@ -627,7 +627,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
   // 앱 설치 버튼: 설치한 앱 안·아이폰/아이패드에서는 안 보임 (안드로이드 앱만 있음)
   const inApp = !!window.DSRApp || /DSR1App\//.test(navigator.userAgent);
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!inApp && !ios) document.getElementById('spPlay').hidden = false;
+  if (window.DSRStoreLive && !inApp && !ios) document.getElementById('spPlay').hidden = false;   // 스토어 공개 전에는 숨김 (app-gate.js 의 ON)
   if (!(HOME || !seen)) { el.classList.add('hid'); gone = true; first = false; }
 
   // 휴대폰 [뒤로] : 계산기 화면 → 시작 화면 · 시작 화면 → "종료하시겠습니까?"
