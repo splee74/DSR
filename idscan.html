@@ -113,6 +113,7 @@ main{padding-block:16px 32px;display:flex;flex-direction:column;gap:14px}
 @media print{.go-back{display:none}}
 </style>
 <script src="app-bridge.js"></script>
+<script src="app-gate.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -822,7 +823,6 @@ addEventListener('pagehide', () => { S.front = S.back = null; S.saved = {}; });
 { let m = 'id'; try { m = localStorage.getItem('scanMode') || 'id'; } catch (e) {} setMode(m); }
 </script>
 <script src="back.js"></script>
-<script src="tester-gate.js"></script>
 <script>
 // 휴대폰 [뒤로] → 시작 화면에서 왔으면 시작 화면, 아니면 계산기
 window.appBack && window.appBack(() => { location.replace(new URLSearchParams(location.search).get('from') === 'home' ? './index.html?home' : './'); });

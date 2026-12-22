@@ -119,6 +119,7 @@ button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
 .home:hover{background:var(--brand-dark,#02b351)}
 .home+.badge{margin-left:0}
 </style>
+<script src="../app-gate.js"></script>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -288,7 +289,6 @@ $('#d1').value = iso(addM(T0, -19));
 setMode('dday');
 </script>
 <script src="../back.js"></script>
-<script src="../tester-gate.js"></script>
 <script>
 // 휴대폰 [뒤로] → 계산기 모음 목록에서 왔으면 목록, 아니면 시작 화면
 window.appBack && window.appBack(() => { location.replace(new URLSearchParams(location.search).get('from') === 'list' ? 'index.html' : '../index.html?home'); });

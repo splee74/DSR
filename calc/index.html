@@ -40,6 +40,7 @@ p.foot{font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.7}
 .ic-tile:active img{transform:scale(.96)}
 .ic-tile:focus-visible{outline:3px solid var(--brand);outline-offset:4px;border-radius:12px}
 </style>
+<script src="../app-gate.js"></script>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -65,7 +66,6 @@ p.foot{font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.7}
   
 </main>
 <script src="../back.js"></script>
-<script src="../tester-gate.js"></script>
 <script>
 // 휴대폰 [뒤로] → 계산기 머리글에서 왔으면 계산기, 아니면 시작 화면
 window.appBack && window.appBack(() => { location.replace(new URLSearchParams(location.search).get('from') === 'calc' ? '../' : '../index.html?home'); });

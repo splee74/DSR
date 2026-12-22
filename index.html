@@ -451,6 +451,13 @@ dialog{border-radius:10px}
 #splash .sp-ic:active{transform:scale(.95)}
 #splash .sp-url{position:relative;padding:.4em 1.6em;border-radius:999px;background:#fff;color:#00873c;border:2px solid #03c75a;box-shadow:0 4px 14px #0002;
   font-size:min(4.6vw,22px);font-weight:800;letter-spacing:0;white-space:nowrap}
+#splash .sp-foot{position:relative;display:flex;align-items:center;justify-content:center;gap:min(2.4vw,12px)}
+#splash .sp-play{display:inline-flex;align-items:center;gap:.4em;padding:.4em 1.1em;border-radius:999px;background:#1f1f1f;color:#fff;border:2px solid #1f1f1f;
+  box-shadow:0 4px 14px #0003;font-size:min(4.6vw,22px);font-weight:800;white-space:nowrap;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+#splash .sp-play[hidden]{display:none}
+#splash .sp-play:hover{transform:translateY(-3px)}
+#splash .sp-play:active{transform:scale(.95)}
+#splash .sp-play:focus-visible{outline:3px solid #ffe14d;outline-offset:3px}
 #splash.out{opacity:0;pointer-events:none}
 #splash.hid{display:none}
 /* 휴대폰·태블릿: 입력 칸(상담 정보 · 소득 · 기존 대출 · 신규 대출 등) 여백을 약 70%로 줄여 작은 화면에서도 한눈에 */
@@ -565,7 +572,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 </script>
 <script src="app-bridge.js"></script>
 <script src="back.js"></script>
-<script src="tester-gate.js"></script>
+<script src="app-gate.js"></script>
 </head>
 <body>
 <!-- 시작 화면: 앱을 열 때 · 그림 두 장 중 하나를 눌러 들어감 -->
@@ -592,7 +599,11 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
     <a class="sp-ic" href="calc/apply.html" data-calc="apply" aria-label="청약 가점 계산기"><img src="calc/img/i09.webp" alt="" width="220" height="288" decoding="async"></a>
     <a class="sp-ic" href="calc/date.html" data-calc="date" aria-label="날짜 계산 계산기"><img src="calc/img/i10.webp" alt="" width="220" height="288" decoding="async"></a>
   </div>
-  <div class="sp-url">dsr1.co.kr</div>
+  <div class="sp-foot">
+    <div class="sp-url">dsr1.co.kr</div>
+    <!-- 앱 설치 : 앱 안·아이폰에서는 숨김 (아래 스크립트) -->
+    <a class="sp-play" id="spPlay" hidden href="https://play.google.com/store/apps/details?id=kr.co.dsr1.app" target="_blank" rel="noopener" aria-label="Google Play 에서 DSR계산기 앱 설치"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path fill="#00d7fe" d="M3.6 1.8 13.4 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#ffce00" d="m16.8 8.6 3.7 2.1c.9.5.9 1.9 0 2.5l-3.7 2.1L13.4 12z"/><path fill="#00f076" d="M3.6 1.8c.3-.2.8-.2 1.2 0l12 6.8-3.4 3.4z"/><path fill="#f83a4b" d="M13.4 12l3.4 3.4-12 6.8c-.4.2-.9.2-1.2 0z"/></svg>앱 설치</a>
+  </div>
 </div>
 <script>
 (() => {
@@ -613,6 +624,10 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
     const done = () => { el.classList.add('hid'); if (first) { first = false; document.dispatchEvent(new Event('splashdone')); } };
     if (fade) { el.classList.add('out'); setTimeout(done, 350); } else done();
   };
+  // 앱 설치 버튼: 설치한 앱 안·아이폰/아이패드에서는 안 보임 (안드로이드 앱만 있음)
+  const inApp = !!window.DSRApp || /DSR1App\//.test(navigator.userAgent);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!inApp && !ios) document.getElementById('spPlay').hidden = false;
   if (!(HOME || !seen)) { el.classList.add('hid'); gone = true; first = false; }
 
   // 휴대폰 [뒤로] : 계산기 화면 → 시작 화면 · 시작 화면 → "종료하시겠습니까?"
@@ -641,6 +656,7 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
   // 뒤로 가기로 페이지가 그대로 되살아난 경우(bfcache): 시작 화면을 다시 누를 수 있게
   window.addEventListener('pageshow', e => { if (e.persisted && !el.classList.contains('hid')) show(); });
   el.addEventListener('click', e => {
+    if (e.target.closest('.sp-play')) { if (window.gtag) gtag('event', 'app_install_click'); return; }
     const ic = e.target.closest('.sp-ic, .sp-link');
     if (ic) { if (window.gtag) gtag('event', 'splash_pick', { to: 'calc_' + ic.dataset.calc }); return; }   // 이동은 back.js (바꿔치기)
     const card = e.target.closest('.sp-card'); if (!card || gone) return;
