@@ -52,7 +52,27 @@ main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-lef
 .msg.bad{color:var(--bad);background:var(--badbg)}
 .cx{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
 .cx b{font-size:17px;display:block}.cx small{color:var(--muted);font-size:12.5px}
-.cx button{margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--sub);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.cx .acts{margin-left:auto;display:flex;gap:6px;flex:none}
+.cx button{border:1px solid var(--line);background:var(--surface);color:var(--sub);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.cx button.fav.on{color:#e8a000;border-color:#f0c040}
+.sv{margin-top:14px}
+.sv h3{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 6px}
+.sv ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.sv li{display:flex;align-items:center;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;max-width:100%}
+.sv li button{border:0;background:none;color:var(--text);padding:6px 2px 6px 12px;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv li button.rm{color:var(--faint);padding:6px 10px 6px 6px;font-weight:400;flex:none}
+.cmp{margin-top:10px;border:1.5px solid var(--line);border-radius:14px;padding:2px 14px}
+.cmp h3{font-size:13px;color:var(--muted);font-weight:600;margin:10px 0 2px}
+.cmp .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cmp .row:last-child{border-bottom:0}
+.cmp .row span{color:var(--sub);font-size:13px}.cmp .row small{display:block;color:var(--muted);font-size:11.5px}
+.cmp .row b{text-align:right;white-space:nowrap}.cmp .row b small{font-weight:600}
+.cmp .big{font-size:22px;font-weight:800;letter-spacing:-.6px}
+.up{color:var(--bad)}.dn{color:var(--blue)}
+.gapbtn{display:block;width:100%;margin-top:10px;border:1.5px dashed var(--brand-line);background:var(--brand-weak);color:var(--brand-ink);border-radius:12px;padding:11px 0;font-weight:700}
+tr[data-a]{cursor:pointer}
+.at td,.at th{padding:7px 3px;font-size:13px}.at small{font-size:11.5px}
+.tag.hi{background:var(--badbg);color:var(--bad)}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
 .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 0;font-weight:700;color:var(--muted)}
 .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px #0000001f}
@@ -112,11 +132,12 @@ td.x{color:var(--faint);text-decoration:line-through}
       </form>
       <p class="ex">예: <button type="button" data-q="대치 은마">대치 은마</button> · <button type="button" data-q="송파대로 345">송파대로 345</button> · <button type="button" data-q="잠실 엘스">잠실 엘스</button></p>
       <div id="findOut"></div>
+      <div id="saved"></div>
     </div>
 
     <!-- 2. 결과 -->
     <div class="card" id="stepRes" hidden>
-      <div class="cx"><div><b id="cxName"></b><small id="cxAddr"></small></div><button type="button" id="bReset">다른 단지</button></div>
+      <div class="cx"><div><b id="cxName"></b><small id="cxAddr"></small></div><div class="acts"><button type="button" class="fav" id="bFav">☆ 저장</button><button type="button" id="bReset">다른 단지</button></div></div>
       <div class="seg" id="kind"><button type="button" data-k="trade" class="on">매매</button><button type="button" data-k="rent">전월세</button></div>
       <div id="resOut"></div>
     </div>
@@ -250,20 +271,60 @@ function fromPnu(pnu, parcelAddr) {
 }
 const normJibun = s => String(s || '').replace(/\s/g, '').replace(/-0+$/, '');
 
+/* ── 즐겨찾기 · 최근 본 단지 (이 기기에만 저장) ── */
+const LS_FAV = 'silgaFav', LS_RECENT = 'silgaRecent';
+const lsGet = k => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const keyOf = c => c.pnu + '|' + normJibun(c.jibun);   // 같은 필지라도 동네 목록에서 다른 단지를 고르면 지번이 달라짐
+const snap = () => ({ pnu: CX.pnu, name: $('#cxName').textContent, addr: CX.addr, sub: CX.sub, parcel: CX.parcel,
+  jibun: CX.jibun, umdNm: CX.umdNm, aptNm: CX.aptNm, aptSeq: CX.aptSeq, saved: 1 });
+const isFav = () => !!CX && lsGet(LS_FAV).some(x => keyOf(x) === keyOf(CX));
+function setFavBtn() { const on = isFav(), b = $('#bFav'); b.classList.toggle('on', on); b.textContent = on ? '★ 저장됨' : '☆ 저장'; }
+function remember() {   // 거래를 찾은 단지만 최근 목록에 (즐겨찾기에 있으면 이름 등도 새로)
+  const s = snap(), k = keyOf(s);
+  lsSet(LS_RECENT, [s, ...lsGet(LS_RECENT).filter(x => keyOf(x) !== k)].slice(0, 8));
+  lsSet(LS_FAV, lsGet(LS_FAV).map(x => keyOf(x) === k ? s : x));
+  drawSaved();
+}
+$('#bFav').onclick = () => {
+  const s = snap(), k = keyOf(s), fav = lsGet(LS_FAV);
+  lsSet(LS_FAV, fav.some(x => keyOf(x) === k) ? fav.filter(x => keyOf(x) !== k) : [s, ...fav].slice(0, 30));
+  setFavBtn(); drawSaved();
+};
+function drawSaved() {
+  const fav = lsGet(LS_FAV), rec = lsGet(LS_RECENT).filter(r => !fav.some(f => keyOf(f) === keyOf(r)));
+  const box = (title, list, p) => !list.length ? '' : `<div class="sv"><h3>${title}</h3><ul>` +
+    list.map((c, i) => `<li><button type="button" data-o="${p}${i}">${esc(c.name || c.aptNm || c.addr)}</button><button type="button" class="rm" data-rm="${p}${i}" aria-label="목록에서 지우기">×</button></li>`).join('') + '</ul></div>';
+  const el = $('#saved');
+  el.innerHTML = box('★ 즐겨찾기', fav, 'f') + box('최근 본 단지', rec, 'r');
+  const get = id => (id[0] === 'f' ? fav : rec)[+id.slice(1)];
+  el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => pick(get(b.dataset.o)));
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    const c = get(b.dataset.rm), ls = b.dataset.rm[0] === 'f' ? LS_FAV : LS_RECENT;
+    lsSet(ls, lsGet(ls).filter(x => keyOf(x) !== keyOf(c)));
+    drawSaved();
+  });
+}
+
 /* ── 2. 단지 고르기 → 최근 거래 불러오기 ── */
 let KIND = 'trade', MONTHS = 12, AREA = 'all';
 const DATA = { trade: [], rent: [] };
+// 전월세는 한 달 자료가 많아(강남구 약 4천 건) 3년까지만
+const monthsFor = k => k === 'rent' ? Math.min(MONTHS, 36) : MONTHS;
 function pick(c) {
   CX = { ...c, ...fromPnu(c.pnu, c.parcel), aptSeq: null, aptNm: null };
+  if (c.saved) Object.assign(CX, { jibun: c.jibun || CX.jibun, umdNm: c.umdNm || CX.umdNm, aptNm: c.aptNm || null, aptSeq: c.aptSeq || null });
+  DATA.trade = []; DATA.rent = [];   // 앞 단지 자료가 남지 않게
   $('#findOut').innerHTML = '';
   $('#stepFind').hidden = true; $('#stepRes').hidden = false;
-  $('#cxName').textContent = c.name || c.addr;
-  $('#cxAddr').textContent = (CX.umdNm ? CX.umdNm + ' ' : '') + CX.jibun + (c.name && c.addr !== c.parcel ? ' · ' + c.addr : '');
+  $('#cxName').textContent = c.name || c.aptNm || c.addr;
+  $('#cxAddr').textContent = (CX.umdNm ? CX.umdNm + ' ' : '') + CX.jibun + (c.name && c.addr && c.addr !== c.parcel ? ' · ' + c.addr : '');
   KIND = 'trade'; MONTHS = 12; AREA = 'all';
-  setKind();
+  setKind(); setFavBtn();
+  scrollTo(0, 0);
   load();
 }
-$('#bReset').onclick = () => { $('#stepFind').hidden = false; $('#stepRes').hidden = true; $('#q').select(); };
+$('#bReset').onclick = () => { $('#stepFind').hidden = false; $('#stepRes').hidden = true; drawSaved(); $('#q').select(); };
 
 // 그 단지 거래인지: 동 이름+지번 · 전월세는 단지 고유번호(aptSeq)가 있어 한 번 찾으면 그걸로
 // 동 이름은 "곤지암읍 곤지암리" 처럼 읍·리가 같이 오기도 함 → 끝부분이 같으면 같은 동네
@@ -277,23 +338,15 @@ function mine(r) {
   return false;
 }
 
-async function load() {
-  const out = $('#resOut');
-  if (!DATA_KEY) { out.innerHTML = '<p class="msg bad">공공데이터포털 인증키가 아직 등록되지 않았습니다.</p>'; return; }
-  const kind = KIND, now = new Date();
-  // 이번 달부터 거꾸로 MONTHS 개월
-  const months = Array.from({ length: MONTHS }, (_, i) => ymOf(now, i));
-  out.innerHTML = '<p class="msg"><span class="spin"></span>' + (kind === 'trade' ? '매매' : '전월세') + ' 실거래 자료를 받고 있습니다… <b id="prog">0</b>/' + months.length + '개월</p>';
-  let res;
-  try {
-    res = await pool(months.map(ym => () => fetchMonth(kind, CX.lawd, ym)), 6, (d) => { const p = $('#prog'); if (p) p.textContent = d; });
-  } catch (e) {
-    out.innerHTML = '<p class="msg bad">실거래 자료를 받지 못했습니다. (' + esc(e.message) + ')<br>잠시 후 다시 시도해 주세요.</p>';
-    return;
-  }
-  if (kind !== KIND) return;   // 그사이 탭을 바꿈
+// 그 단지의 거래를 받아 옴 (화면은 안 건드림) → { all: 그 구 전체, rows: 그 단지(화면용), months }
+async function getRows(kind, onProg) {
+  const n = monthsFor(kind), now = new Date(), cx = CX;
+  // 이번 달부터 거꾸로 n개월
+  const months = Array.from({ length: n }, (_, i) => ymOf(now, i));
+  const res = await pool(months.map(ym => () => fetchMonth(kind, cx.lawd, ym)), 6, onProg);
+  if (cx !== CX) throw new Error('stale');   // 그사이 다른 단지를 고름
   const all = res.flat();
-  // 매매에서 단지를 찾으면 단지 이름·고유번호를 기억 → 전월세도 같은 단지로
+  // 처음 찾으면 단지 이름·고유번호를 기억 → 다른 탭도 같은 단지로
   let rows = all.filter(mine);
   if (rows.length && !CX.aptNm) {
     const cnt = {}; rows.forEach(r => cnt[r.aptNm] = (cnt[r.aptNm] || 0) + 1);
@@ -301,12 +354,55 @@ async function load() {
     if (rows[0].aptSeq) CX.aptSeq = rows.find(r => r.aptNm === CX.aptNm).aptSeq;
     if (rows[0].umdNm && !CX.umdNm) CX.umdNm = rows[0].umdNm;
     rows = all.filter(mine);
-    if (!$('#cxName').textContent || $('#cxName').textContent === CX.addr) $('#cxName').textContent = CX.aptNm;
   }
-  if (!rows.length) { notFound(all); return; }
-  DATA[kind] = rows.map(r => norm(kind, r)).sort((a, b) => b.date.localeCompare(a.date));
-  AREA = 'all';
+  rows = rows.map(r => norm(kind, r)).sort((a, b) => b.date.localeCompare(a.date));
+  if (kind === 'trade') markHighs(rows);
+  rows.months = n;
+  return { all, rows, months: n };
+}
+// 기간 최고: 오래된 거래부터 보며, 같은 면적에서 그때까지의 최고가를 넘은 거래 (앞선 거래가 3건 이상일 때만)
+function markHighs(rows) {
+  const st = {};
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i]; if (r.cancel) continue;
+    const s = st[areaKey(r.area)] = st[areaKey(r.area)] || { max: 0, n: 0 };
+    r.hi = s.n >= 3 && r.price > s.max;
+    s.max = Math.max(s.max, r.price); s.n++;
+  }
+}
+
+async function load() {
+  const out = $('#resOut');
+  if (!DATA_KEY) { out.innerHTML = '<p class="msg bad">공공데이터포털 인증키가 아직 등록되지 않았습니다.</p>'; return; }
+  const kind = KIND, cx = CX;
+  out.innerHTML = '<p class="msg"><span class="spin"></span>' + (kind === 'trade' ? '매매' : '전월세') + ' 실거래 자료를 받고 있습니다… <b id="prog">0</b>/' + monthsFor(kind) + '개월</p>';
+  let got;
+  try {
+    got = await getRows(kind, (d) => { const p = $('#prog'); if (p) p.textContent = d; });
+  } catch (e) {
+    if (cx !== CX) return;
+    out.innerHTML = '<p class="msg bad">실거래 자료를 받지 못했습니다. (' + esc(e.message) + ')<br>잠시 후 다시 시도해 주세요.</p>';
+    return;
+  }
+  if (kind !== KIND || cx !== CX) return;   // 그사이 탭이나 단지를 바꿈
+  if (CX.aptNm && (!$('#cxName').textContent || $('#cxName').textContent === CX.addr)) $('#cxName').textContent = CX.aptNm;
+  if (!got.rows.length) { notFound(got.all); return; }
+  DATA[kind] = got.rows;
+  remember();
   render();
+}
+// 매매 화면에서 갭을 보려고 전월세 자료를 따로 받음
+async function loadRentForGap() {
+  const b = $('#bGap'), cx = CX;
+  if (b) { b.disabled = true; b.innerHTML = '<span class="spin"></span>전세 자료 받는 중… <b id="gprog">0</b>/' + monthsFor('rent') + '개월'; }
+  try {
+    DATA.rent = (await getRows('rent', d => { const p = $('#gprog'); if (p) p.textContent = d; })).rows;
+  } catch (e) {
+    if (cx !== CX) return;
+    if (b) { b.disabled = false; b.textContent = '전세 자료를 받지 못했습니다. 다시 시도'; }
+    return;
+  }
+  if (KIND === 'trade' && cx === CX) render();
 }
 
 // 지번으로 못 찾으면: 같은 동네에서 거래된 단지 목록을 보여 주고 고르게 함 (대단지는 지번이 여러 개일 수 있음)
@@ -320,7 +416,7 @@ function notFound(all) {
   });
   const list = [...near.values()].sort((a, b) => a.aptNm.localeCompare(b.aptNm, 'ko'));
   const what = KIND === 'trade' ? '매매' : '전월세';
-  $('#resOut').innerHTML = `<p class="msg">최근 ${MONTHS}개월 동안 이 지번(${esc(CX.jibun)})으로 신고된 ${what} 거래가 없습니다.` +
+  $('#resOut').innerHTML = `<p class="msg">최근 ${monthsFor(KIND)}개월 동안 이 지번(${esc(CX.jibun)})으로 신고된 ${what} 거래가 없습니다.` +
     (list.length ? ' 같은 동네에서 거래된 단지 중에 찾는 단지가 있으면 고르세요.</p><ul class="list">' +
       list.map((a, i) => `<li><button type="button" data-n="${i}"><b>${esc(a.aptNm)}</b><small>${esc(a.umdNm || '')} ${esc(a.jibun)} · ${what} ${a.n}건</small></button></li>`).join('') + '</ul>'
       : '</p>') +
@@ -349,16 +445,18 @@ function setKind() { document.querySelectorAll('#kind button').forEach(b => b.cl
 document.querySelectorAll('#kind button').forEach(b => b.onclick = () => {
   if (KIND === b.dataset.k) return;
   KIND = b.dataset.k; setKind();
-  if (DATA[KIND].length && DATA[KIND].months === MONTHS) render(); else load();
+  if (DATA[KIND].length && DATA[KIND].months === monthsFor(KIND)) render(); else load();
 });
 
+const yrs = () => MONTHS % 12 ? MONTHS + '개월' : MONTHS / 12 + '년';
 function render() {
-  const all = DATA[KIND]; all.months = MONTHS;
+  const all = DATA[KIND], n = monthsFor(KIND);
   const out = $('#resOut');
   // 면적별 (거래 많은 순이 아니라 작은 면적부터)
   const areas = {}; all.forEach(r => { const k = areaKey(r.area); (areas[k] = areas[k] || []).push(r); });
   const keys = Object.keys(areas).map(Number).sort((a, b) => a - b);
   if (keys.length === 1) AREA = keys[0];
+  else if (AREA !== 'all' && !areas[AREA]) AREA = 'all';   // 기간을 바꿔 그 면적 거래가 없어짐
   const rows = AREA === 'all' ? all : (areas[AREA] || []);
   const live = KIND === 'trade' ? rows.filter(r => !r.cancel) : rows;
   const build = (all.find(r => r.build) || {}).build;
@@ -366,35 +464,93 @@ function render() {
   let html = `<div class="chips">${keys.length > 1 ? `<button type="button" data-a="all" class="${AREA === 'all' ? 'on' : ''}">전체<small>${all.length}</small></button>` : ''}` +
     keys.map(k => `<button type="button" data-a="${k}" class="${AREA === k ? 'on' : ''}">${k}㎡<small>${pyeong(k)}평 · ${areas[k].length}</small></button>`).join('') + '</div>';
 
-  if (KIND === 'trade') html += tradeSummary(live, rows); else html += rentSummary(live);
+  if (KIND === 'trade') html += tradeSummary(live, rows, areas, keys); else html += rentSummary(live);
   html += chart(rows);
   html += KIND === 'trade' ? tradeTable(rows) : rentTable(rows);
-  html += `<p class="note">최근 ${MONTHS}개월 · ${CX.aptNm ? esc(CX.aptNm) + ' · ' : ''}${build ? build + '년 준공 · ' : ''}면적은 전용면적${KIND === 'trade' ? ' · 취소선은 계약 해제된 거래' : ''}</p>`;
-  if (MONTHS < 36) html += '<button type="button" class="more" id="bMore">3년 치 보기</button>';
+  html += `<p class="note">최근 ${n}개월 · ${CX.aptNm ? esc(CX.aptNm) + ' · ' : ''}${build ? build + '년 준공 · ' : ''}면적은 전용면적${KIND === 'trade' ? ' · 취소선은 계약 해제된 거래 · <b class="up">기간 최고</b>는 조회 기간 안에서 같은 면적의 그때까지 최고가를 넘은 거래' : ''}</p>`;
+  // 매매는 5년까지 (전고점 비교용), 전월세는 3년까지
+  const next = n < 36 ? 36 : (KIND === 'trade' && n < 60 ? 60 : 0);
+  if (next) html += `<button type="button" class="more" id="bMore">${next / 12}년 치 보기${KIND === 'trade' && next === 60 ? ' (전고점 비교)' : ''}</button>`;
   out.innerHTML = html;
   out.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { AREA = b.dataset.a === 'all' ? 'all' : +b.dataset.a; render(); });
-  const m = $('#bMore'); if (m) m.onclick = () => { MONTHS = 36; load(); };
+  const m = $('#bMore'); if (m) m.onclick = () => { MONTHS = next; load(); };
+  const g = $('#bGap'); if (g) g.onclick = loadRentForGap;
 }
 
-function tradeSummary(live, rows) {
+/* ── 비교값 · 갭 ── */
+const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + won(Math.abs(v));
+const pctTxt = (a, b) => { const p = (a / b - 1) * 100; return (p > 0 ? '+' : '') + p.toFixed(1) + '%'; };
+const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const dt = d => d.slice(2).replace(/-/g, '.');
+const rentLoaded = () => DATA.rent.months !== undefined;
+// 같은 면적 최근 5건씩 중간값으로 매매 − 전세
+function gapOf(k, live) {
+  const js = DATA.rent.filter(r => areaKey(r.area) === k && r.jeonse).slice(0, 5);
+  const ss = live.slice(0, 5);
+  if (!js.length || !ss.length) return null;
+  const sale = median(ss.map(r => r.price)), jeon = median(js.map(r => r.deposit));
+  return { sale, jeon, gap: sale - jeon, ratio: Math.round(jeon / sale * 100), sFrom: ss[ss.length - 1].date, jFrom: js[js.length - 1].date };
+}
+const gapButton = () => `<button type="button" class="gapbtn" id="bGap">전세 자료도 불러와서 갭(매매 − 전세) 보기</button>`;
+
+function tradeSummary(live, rows, areas, keys) {
   if (!live.length) return '<p class="msg">이 기간에 유효한 매매 거래가 없습니다.' + (rows.length ? ' (해제된 거래만 있음)' : '') + '</p>';
-  const last = live[0], prices = live.map(r => r.price);
-  // 전세가율: 같은 면적의 최근 전세 중위값 ÷ 최근 매매 중위값 (전월세 자료를 받아 둔 경우만)
-  let ratio = '';
-  if (AREA !== 'all' && DATA.rent.length) {
-    const j = DATA.rent.filter(r => areaKey(r.area) === AREA && r.jeonse).slice(0, 10).map(r => r.deposit);
-    if (j.length >= 2) ratio = `<div><div class="k">전세가율 (최근)</div><div class="v">${Math.round(median(j) / median(live.slice(0, 10).map(r => r.price)) * 100)}%</div></div>`;
-  }
-  return `<div class="hero">
-      <div class="k">최근 거래 · ${last.date.replace(/-/g, '.')}</div>
+  const last = live[0];
+  let html = `<div class="hero">
+      <div class="k">최근 거래 · ${last.date.replace(/-/g, '.')}${last.hi ? ' <span class="tag hi">기간 최고</span>' : ''}</div>
       <div class="v">${won(last.price)}<small style="font-size:16px;font-weight:700">원</small></div>
       <div class="s">${last.area.toFixed(2)}㎡ · ${esc(last.dong ? last.dong + ' ' : '')}${esc(last.floor)}층${last.direct ? ' · 직거래' : ''}</div>
-    </div>
-    <div class="kpis">
-      <div><div class="k">최고</div><div class="v">${won(Math.max(...prices))}</div></div>
-      <div><div class="k">최저</div><div class="v">${won(Math.min(...prices))}</div></div>
-      ${ratio || `<div><div class="k">거래</div><div class="v">${live.length}건</div></div>`}
     </div>`;
+  if (AREA === 'all') return html + areaCompare(areas, keys);
+  return html + compareBox(live) + gapBox(live);
+}
+
+// 면적을 고르면: 직전 거래 · 기간 최고가 · 최저가와 비교
+function compareBox(live) {
+  const last = live[0], prev = live[1];
+  const hi = live.reduce((a, r) => r.price > a.price ? r : a), lo = live.reduce((a, r) => r.price < a.price ? r : a);
+  const row = (label, sub, val, extra) => `<div class="row"><span>${label}<small>${sub}</small></span><b>${val}${extra ? '<small>' + extra + '</small>' : ''}</b></div>`;
+  let h = `<div class="cmp"><h3>최근 거래 ${won(last.price)}와 비교</h3>`;
+  if (prev) {
+    const d = last.price - prev.price;
+    h += row('직전 거래', dt(prev.date) + ' · ' + esc(prev.floor) + '층 · ' + won(prev.price), `<span class="${cls(d)}">${sgn(d)}</span>`, `<span class="${cls(d)}">${pctTxt(last.price, prev.price)}</span>`);
+  }
+  h += row(`최근 ${yrs()} 최고가`, dt(hi.date) + ' · ' + esc(hi.floor) + '층 · ' + won(hi.price),
+    hi === last ? '<span class="up">지금이 최고가</span>' : `최고가의 <span class="${last.price >= hi.price ? 'up' : ''}">${Math.round(last.price / hi.price * 100)}%</span>`,
+    hi === last ? '' : sgn(last.price - hi.price));
+  if (lo !== hi) h += row(`최근 ${yrs()} 최저가`, dt(lo.date) + ' · ' + esc(lo.floor) + '층 · ' + won(lo.price),
+    lo === last ? '<span class="dn">지금이 최저가</span>' : `<span class="up">${pctTxt(last.price, lo.price)}</span>`, lo === last ? '' : sgn(last.price - lo.price));
+  h += row('거래 건수', `최근 ${yrs()} · 해제 제외`, live.length + '건');
+  return h + '</div>';
+}
+
+function gapBox(live) {
+  if (!rentLoaded()) return gapButton();
+  const g = gapOf(AREA, live);
+  if (!g) return `<p class="msg">이 면적은 최근 ${monthsFor('rent')}개월 안에 전세 거래가 없어 갭을 계산할 수 없습니다.</p>`;
+  return `<div class="cmp"><h3>갭 (매매 − 전세)</h3>
+    <div class="row" style="flex-wrap:wrap"><span>갭</span><b class="big">${won(g.gap)}</b><small style="flex-basis:100%;text-align:right;color:var(--muted);font-size:12px;margin-top:-4px">매매 ${won(g.sale)} − 전세 ${won(g.jeon)}</small></div>
+    <div class="row"><span>전세가율<small>전세 ÷ 매매</small></span><b class="big">${g.ratio}%</b></div>
+    <p class="note" style="margin:0 0 10px">같은 면적 최근 거래 5건씩의 중간값 · 매매 ${dt(g.sFrom)}~ · 전세 ${dt(g.jFrom)}~ · 실제 갭은 층·동·시점에 따라 다릅니다</p></div>`;
+}
+
+// 전체 보기: 면적별로 최근가 · 최고가 · 최고가 대비 · 갭
+// 표 안에서는 짧게: 21억 8,500만 → 21.85억
+const eok = v => +(v / 1e4).toFixed(2) + '억';
+function areaCompare(areas, keys) {
+  const rl = rentLoaded();
+  const trs = keys.map(k => {
+    const lv = areas[k].filter(r => !r.cancel);
+    if (!lv.length) return '';
+    const last = lv[0], hi = Math.max(...lv.map(r => r.price)), g = rl ? gapOf(k, lv) : null;
+    return `<tr data-a="${k}"><td>${k}㎡<br><small style="color:var(--muted)">${pyeong(k)}평</small></td>` +
+      `<td><b>${eok(last.price)}</b><br><small style="color:var(--muted)">${dt(last.date)}</small></td>` +
+      `<td>${eok(hi)}<br><small class="${last.price >= hi ? 'up' : ''}" style="${last.price >= hi ? '' : 'color:var(--muted)'}">최고의 ${Math.round(last.price / hi * 100)}%</small></td>` +
+      (rl ? `<td>${g ? eok(g.gap) + '<br><small style="color:var(--muted)">전세가율 ' + g.ratio + '%</small>' : '-'}</td>` : '') + '</tr>';
+  }).join('');
+  return `<div class="cmp" style="padding-bottom:8px"><h3>면적별 비교 · 최근 ${yrs()} (줄을 누르면 자세히)</h3><div style="overflow-x:auto"><table class="at">
+    <thead><tr><th>면적</th><th>최근</th><th>최고가</th>${rl ? '<th>갭</th>' : ''}</tr></thead><tbody>${trs}</tbody></table></div></div>` +
+    (rl ? '' : gapButton());
 }
 function rentSummary(rows) {
   if (!rows.length) return '<p class="msg">이 기간에 전월세 거래가 없습니다.</p>';
@@ -416,14 +572,14 @@ function chart(rows) {
   const pts = KIND === 'trade' ? rows.map(r => ({ t: Date.parse(r.date), v: r.price, c: r.cancel ? 'x' : '' }))
     : rows.filter(r => r.jeonse).map(r => ({ t: Date.parse(r.date), v: r.deposit, c: 'r' }));
   if (pts.length < 2) return '';
-  const W = 640, H = 190, L = 50, R = 8, T = 10, B = 22;
-  const now = Date.now(), t0 = new Date(new Date().getFullYear(), new Date().getMonth() - MONTHS + 1, 1).getTime();
+  const M = monthsFor(KIND), W = 640, H = 190, L = 50, R = 8, T = 10, B = 22;
+  const now = Date.now(), t0 = new Date(new Date().getFullYear(), new Date().getMonth() - M + 1, 1).getTime();
   let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
   const pad = Math.max((hi - lo) * .12, hi * .03); lo = Math.max(0, lo - pad); hi += pad;
   const x = t => L + (t - t0) / (now - t0) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const ticks = [0, 1, 2, 3].map(i => lo + (hi - lo) * i / 3);
-  const step = MONTHS > 12 ? 6 : 3, mt = [];
-  for (let i = MONTHS - 1; i >= 0; i -= step) { const d = new Date(new Date().getFullYear(), new Date().getMonth() - i, 1); mt.push(d); }
+  const step = M > 36 ? 12 : M > 12 ? 6 : 3, mt = [];
+  for (let i = M - 1; i >= 0; i -= step) { const d = new Date(new Date().getFullYear(), new Date().getMonth() - i, 1); mt.push(d); }
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${KIND === 'trade' ? '매매가' : '전세 보증금'} 추이">
     ${ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${(v / 1e4).toFixed(v >= 1e5 ? 0 : 1)}억</text>`).join('')}
     ${mt.map(d => `<text class="ax" x="${x(d.getTime())}" y="${H - 6}" text-anchor="middle">${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}</text>`).join('')}
@@ -435,7 +591,7 @@ function tradeTable(rows) {
   if (!rows.length) return '';
   return `<div class="tw"><table><thead><tr><th>계약일</th><th>면적</th><th>층</th><th>거래금액</th></tr></thead><tbody>` +
     rows.map(r => `<tr><td>${r.date.slice(2).replace(/-/g, '.')}</td><td>${r.area.toFixed(2)}</td><td>${esc(r.dong ? r.dong + ' ' : '')}${esc(r.floor)}층</td>` +
-      `<td class="${r.cancel ? 'x' : ''}"><b>${won(r.price)}</b>${r.cancel ? '<span class="tag bad">해제</span>' : r.direct ? '<span class="tag">직거래</span>' : ''}</td></tr>`).join('') +
+      `<td class="${r.cancel ? 'x' : ''}"><b>${won(r.price)}</b>${r.cancel ? '<span class="tag bad">해제</span>' : (r.hi ? '<span class="tag hi">기간 최고</span>' : '') + (r.direct ? '<span class="tag">직거래</span>' : '')}</td></tr>`).join('') +
     '</tbody></table></div>';
 }
 function rentTable(rows) {
@@ -449,6 +605,7 @@ function rentTable(rows) {
 
 $('#fFind').onsubmit = e => { e.preventDefault(); $('#q').blur(); find($('#q').value.trim()); };
 document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('#q').value = b.dataset.q; find(b.dataset.q); });
+drawSaved();
 })();
 </script>
 </body>
