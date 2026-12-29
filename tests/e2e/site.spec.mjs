@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 
 const PAGES = ['index.html', 'bank.html', 'idscan.html', 'rules.html', 'policy.html', 'privacy.html',
   'calc/index.html', 'calc/loan.html', 'calc/prepay.html', 'calc/rent.html', 'calc/broker.html', 'calc/saving.html',
-  'calc/acqtax.html', 'calc/salary.html', 'calc/area.html', 'calc/apply.html', 'calc/date.html', 'calc/gongsi.html', 'calc/silga.html'];
+  'calc/annual.html', 'calc/acqtax.html', 'calc/salary.html', 'calc/area.html', 'calc/apply.html', 'calc/date.html', 'calc/gongsi.html', 'calc/silga.html'];
 const BAD = /\bNaN\b|\bundefined\b|Infinity|\[object Object\]/;
 
 // 시작 화면·공지 창은 건너뜀
@@ -94,7 +94,7 @@ test('보안: ?s= 링크에 스크립트를 넣어도 실행되지 않음', asyn
 
 test('계산기 모음: 숫자 칸에 이상값을 넣어도 NaN·Infinity 가 보이지 않음', async ({ page }) => {
   for (const p of ['calc/loan.html', 'calc/prepay.html', 'calc/rent.html', 'calc/broker.html', 'calc/saving.html',
-    'calc/acqtax.html', 'calc/salary.html', 'calc/area.html', 'calc/apply.html', 'calc/date.html']) {
+    'calc/annual.html', 'calc/acqtax.html', 'calc/salary.html', 'calc/area.html', 'calc/apply.html', 'calc/date.html']) {
     await page.goto(p);
     for (const v of ['0', '-1', '999999999999', '0.0001', '']) {
       await page.evaluate(val => {
@@ -105,4 +105,17 @@ test('계산기 모음: 숫자 칸에 이상값을 넣어도 NaN·Infinity 가 �
       expect(await visibleText(page), `${p} · 입력 ${JSON.stringify(v)}`).not.toMatch(BAD);
     }
   }
+});
+
+test('소득 연환산: 월급 × 12 + 상여 · 받은 급여 합계 ÷ 개월 × 12', async ({ page }) => {
+  await page.goto('calc/annual.html');
+  await page.fill('#pay', '3000000');
+  await expect(page.locator('#heroV')).toHaveText('36,000,000원');
+  await page.fill('#bonus', '5000000');
+  await expect(page.locator('#heroV')).toHaveText('41,000,000원');
+  await page.check('input[name=mode][value=sum]', { force: true });
+  await page.fill('#sum', '10000000');
+  await expect(page.locator('#heroV')).toHaveText('40,000,000원');      // 3개월
+  await page.click('.step button[data-d="1"]');
+  await expect(page.locator('#heroV')).toHaveText('30,000,000원');      // 4개월
 });
