@@ -501,6 +501,7 @@ dialog{border-radius:10px}
   .inputs .field:has(> .inp):not(.loan .field) > .hint:empty,
   .inputs #spBirthBox > .hint:empty{margin-top:-3px!important}
   .inputs .field:has(> #spouseBox) > label.chk{white-space:nowrap;gap:6px}
+  .inputs label[for=mTen],.inputs label[for=eTen]{font-size:clamp(11.5px,3.6vw,14px)}
   .inputs label[for=eSenior]{font-size:12.5px}   /* 이 주택 기존 담보대출 한 줄 (선순위 설명은 아래) */
   /* 칸 이름은 모두 한 줄 (전세보증금 · 대출 희망금액 · 금리 · 주택가격 등) · 아래 넷은 글이 길어 두 줄 허용 */
   .inputs .field:has(> .inp):not(.loan .field) > label,
@@ -531,6 +532,18 @@ dialog{border-radius:10px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--key:#ff6b5e}}
 dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
 .exit-foot{justify-content:stretch}.exit-foot .btn{flex:1;min-height:46px;font-size:16px}
+#panel-equity>.grid2{grid-auto-flow:row dense}   /* PC: 희망금액 옆 빈자리에 금리 칸 */
+.ten-warn{font-size:11px;line-height:1.45;color:var(--muted);margin-top:3px;word-break:keep-all}
+[id$=TenBody]{margin-top:8px}
+[id$=TenBox] .hint:empty{display:none}
+[id$=TenBox] .grid2{align-items:start}
+/* 소액보증금 지역: 고른 값을 두 줄로 다 보여 줌 (선택칸 글자는 줄바꿈이 안 되므로 투명하게 위에 겹침) */
+.ten-sel{position:relative;padding-right:28px}
+.ten-sel span{flex:1;min-width:0;padding:4px 0;font-size:11.5px;line-height:1.3;color:var(--sub,var(--muted));word-break:keep-all;overflow-wrap:anywhere}
+.ten-sel span b{display:block;font-size:14px;color:var(--text)}
+.ten-sel::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border:solid var(--text);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.ten-sel select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.ten-warn.on{color:var(--bad)}
 .exit-tip{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10001;background:#222d;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
 @media print{
   #splash{display:none!important}
@@ -863,6 +876,24 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
           <div class="inp"><input id="mAmt" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div>
           <div class="hint"></div>
         </div>
+        <div class="field full" id="mTenBox">
+          <label class="chk"><input type="checkbox" id="mTenOn"> 선순위 전월세보증금 있는 경우</label>
+          <div id="mTenBody" hidden>
+          <div class="grid2">
+            <div class="field">
+              <label for="mTen">선순위 전월세보증금</label>
+              <div class="inp"><input id="mTen" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div>
+              <div class="hint"></div>
+            </div>
+            <div class="field">
+              <label for="mTenArea">소액보증금 지역</label>
+              <div class="inp ten-sel"><span id="mTenAreaTxt" aria-hidden="true"></span><select id="mTenArea"></select></div>
+            </div>
+          </div>
+          <div class="ten-warn" id="mTenWarn"></div>
+          <div class="note" id="mTenNote" hidden></div>
+          </div>
+        </div>
         <div class="field">
           <label for="mRate">금리 (실제 적용금리)</label>
           <div class="inp"><input id="mRate" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"><span class="u">%</span></div>
@@ -1000,6 +1031,24 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
           <label for="eAmt">대출 희망금액</label>
           <div class="inp"><input id="eAmt" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div>
           <div class="hint"></div>
+        </div>
+        <div class="field full" id="eTenBox">
+          <label class="chk"><input type="checkbox" id="eTenOn"> 선순위 전월세보증금 있는 경우</label>
+          <div id="eTenBody" hidden>
+          <div class="grid2">
+            <div class="field">
+              <label for="eTen">선순위 전월세보증금</label>
+              <div class="inp"><input id="eTen" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div>
+              <div class="hint"></div>
+            </div>
+            <div class="field">
+              <label for="eTenArea">소액보증금 지역</label>
+              <div class="inp ten-sel"><span id="eTenAreaTxt" aria-hidden="true"></span><select id="eTenArea"></select></div>
+            </div>
+          </div>
+          <div class="ten-warn" id="eTenWarn"></div>
+          <div class="note" id="eTenNote" hidden></div>
+          </div>
         </div>
         <div class="field">
           <label for="eRate">금리 (실제 적용금리)</label>
@@ -1278,7 +1327,9 @@ const DEFAULTS = {
   exc:    { term: 40, stress: { variable: 1.5, mixed: 1.2, periodic: 0.6 } },
   // 거치기간: 구입자금 최대 거치(여신심사 가이드라인 · 수도권·지방 같음) · 자담 입력 최대 ·
   //  DSR은 '대출기간 − 거치기간'으로 분할상환 산정, 거치가 대출기간의 1/deemDiv 초과면 만기일시상환 간주(원금 ÷ 인정만기 deemTerm년 이내 + 연 이자)
-  grace:  { buyMax: 1, equityMax: 10, deemDiv: 3, deemTerm: 10 }
+  grace:  { buyMax: 1, equityMax: 10, deemDiv: 3, deemTerm: 10 },
+  // 지역별 소액임차보증금(최우선변제금 · 규정집 표와 같은 값): 선순위 전월세보증금과 비교해 큰 금액을 LTV 금액에서 뺌
+  small:  { seoul: 5500, over: 4800, city: 2800, etc: 2500 }
 };
 const REGIONS = { metro: '수도권', reg: '규제지역', local: '지방' };
 const RTYPES  = { variable: '변동금리', mixed: '혼합형', periodic: '5년 주기형', periodic10: '10년 주기형' };
@@ -1487,7 +1538,7 @@ function buildSegs() {
   const t = $('input[name=mRtype]:checked')?.value || 'variable';
   $('#segRegion').innerHTML = segHTML('mRegion', Object.fromEntries(Object.entries(REGIONS).map(([k, v]) => [k, `${v}<small>LTV ${S.ltv[k]}%</small>`])), r);
   $('#otherRateNote').innerHTML = `기타부채 추정금리 <b>${num(S.debt.otherRate).toFixed(2)}%</b> 자동 적용 <span style="color:var(--muted)">(⚙ 규제설정에서 변경)</span><br>DTI 계산 시 주택담보대출을 제외한 <b>기존 기타부채 이자</b>에 적용합니다. 신규 전세자금대출은 실제 금리로 계산합니다.`;
-  $('#firstNote').textContent = `(수도권·규제지역 LTV ${S.ltv.first}% · 지방 ${S.ltv.firstLocal}% · 6개월 내 전입)`;
+  $('#firstNote').textContent = `(수도권·규제지역 LTV ${S.ltv.first}% · 지방 ${S.ltv.firstLocal}% · 수도권(비규제) 6개월 내 전입)`;
   $('#seominNote').textContent = `(규제지역 LTV 최대 ${S.ltv.seomin}%)`;
   const er = $('input[name=eRegion]:checked')?.value || 'metro', et = $('input[name=eRtype]:checked')?.value || 'variable';
   $('#segERegion').innerHTML = segHTML('eRegion', Object.fromEntries(Object.entries(EREG).map(([k, v]) => [k, `${v}<small>현행 ${eNowLtv(k)}% · 6.27 이전 ${S.equity.preLtv[k]}%${ESUB[k] ? '<br>' + ESUB[k] : ''}</small>`])), EREG[er] ? er : 'metro');
@@ -1770,6 +1821,33 @@ function existingSum() {
 }
 const exText = ex => loans.length ? `${loans.length}건 · 잔액 ${korMan(ex.amt)}` : '없음';
 
+/* ---------- 선순위 전월세보증금 (전세·월세를 끼고 진행) ----------
+   LTV 한도 = 주택가격 × LTV − max(선순위 보증금, 지역별 소액보증금) · 보증금을 비우면 빼지 않음 */
+const SMALL_AREA = { seoul: '서울', over: '과밀억제권역·세종 등', city: '광역시·안산·광주·파주·이천·평택', etc: '그 밖의 지역' };
+const SMALL_AUTO = { reg: 'seoul', spec: 'seoul', metro: 'over', local: 'etc' };   // 지역을 따로 고르지 않았을 때
+function tenantCalc(p, region) {
+  const auto = SMALL_AUTO[region], pick = $(`#${p}TenArea`).value, area = SMALL_AREA[pick] ? pick : auto;
+  const dep = $(`#${p}TenOn`).checked ? Math.max(0, num($(`#${p}Ten`).value)) : 0, small = num(S.small[area]);
+  return { dep, area, small, cut: dep ? Math.max(dep, small) : 0, bySmall: dep > 0 && dep < small, name: SMALL_AREA[area], metro: region === 'metro' };
+}
+function syncTenant(p, region, ltv, price, senior = 0) {
+  const sel = $(`#${p}TenArea`), keep = sel.value, auto = SMALL_AUTO[region];
+  const opt = `<option value="">자동 ${korMan(S.small[auto])} · ${SMALL_AREA[auto]}</option>` + Object.entries(SMALL_AREA).map(([k, v]) => `<option value="${k}">${korMan(S.small[k])} · ${v}</option>`).join('');
+  if (sel.dataset.sig !== opt) { sel.innerHTML = opt; sel.dataset.sig = opt; sel.value = keep; }
+  $(`#${p}TenBody`).hidden = !$(`#${p}TenOn`).checked;   // 보통은 없음 → 체크했을 때만 펼치고 계산에 반영
+  const t = tenantCalc(p, region);
+  $(`#${p}TenAreaTxt`).innerHTML = `<b>${sel.value ? '' : '자동 '}${korMan(t.small)}</b>${t.name}`;
+  $(`#${p}TenWarn`).innerHTML = '※ <b>수도권(비규제)</b>은 대출에 <b>6개월 안에 전입 조건</b>이 붙으므로 주의하세요. <b>규제지역</b>(수도권 안의 규제지역 포함)은 전입 조건이 삭제되었고 <b>지방</b>은 없어, 전월세를 끼고 진행할 수 있습니다.';
+  $(`#${p}TenWarn`).classList.toggle('on', t.metro && t.dep > 0);
+  const n = $(`#${p}TenNote`);
+  n.hidden = !t.dep;
+  n.innerHTML = !t.dep ? '' : `보증금 <b>${korMan(t.dep)}</b> · 소액보증금 <b>${korMan(t.small)}</b> (${t.name}) → 큰 금액 <b>${korMan(t.cut)}</b> 차감` +
+    (price ? `<br>주택가격 ${korMan(price)} × LTV ${ltv}%${senior ? ` − 선순위 대출 ${korMan(senior)}` : ''} − ${korMan(t.cut)} = <b class="hl">${korMan(Math.max(0, price * ltv / 100 - senior - t.cut))}</b>` : '');
+  return t;
+}
+const tenantRows = t => t.dep ? [['선순위 전월세보증금', `${korMan(t.dep)}${t.bySmall ? ` → 소액보증금 ${korMan(t.small)} 적용 (${t.name})` : ''}`]] : [];
+const tenantAlert = t => t.dep && t.metro ? '<div class="alert">수도권(비규제)은 대출에 6개월 안에 전입 조건이 붙습니다. 전월세를 끼고 진행할 수 있는지 은행에 먼저 확인하세요.</div>' : '';
+
 /* ---------- 주택담보대출 보고서 ---------- */
 function renderMort() {
   const inc = income(true), ex = existingSum();
@@ -1788,7 +1866,8 @@ function renderMort() {
   const newS = dsrPay(L, sRate, years, method, grace);
   const SDSR = inc ? (newS + ex.dsr) / inc * 100 : NaN;
   const DTI  = inc ? (newA + ex.dti) / inc * 100 : NaN;
-  const LTV  = price ? L / price * 100 : NaN;
+  const ten = tenantCalc('m', region);
+  const LTV  = price ? (L + ten.cut) / price * 100 : NaN;   // 선순위 보증금 포함
   const dtiLim = S.dti[region];
   // 서민·실수요자: 무주택(상담자 확인) · 주택가격 ≤ 8억 · 부부합산 소득 ≤ 9천만원 → 규제지역 LTV 60%
   const smOn = $('#seomin').checked, coupleInc = num($('#income').value) + spouseInc();
@@ -1831,7 +1910,8 @@ function renderMort() {
     else if (price <= S.cap.t2) { cap = S.cap.c2; capLabel = `금액 상한 (주택가격 ${korMan(S.cap.t2)} 이하)`; }
     else { cap = S.cap.c3; capLabel = `금액 상한 (주택가격 ${korMan(S.cap.t2)} 초과)`; }
   }
-  const cLtv = { label: `LTV ${ltvLim}% (${ltvName})`, v: price * ltvLim / 100, short: 'LTV' };
+  syncTenant('m', region, ltvLim, price);
+  const cLtv = { label: `LTV ${ltvLim}% (${ltvName})${ten.cut ? ' − 보증금' : ''}`, v: Math.max(0, price * ltvLim / 100 - ten.cut), short: ten.cut ? 'LTV − 선순위 보증금' : 'LTV' };
   const cCap = { label: capLabel, v: cap, short: '금액 상한', text: isFinite(cap) ? korMan(cap) : '해당 없음' };
   const cD1  = { label: `스트레스 DSR ${S.dsr.bank1}% (1금융권)`, v: dsrMax(S.dsr.bank1), short: `스트레스 DSR ${S.dsr.bank1}%` };
   const cD2  = { label: `스트레스 DSR ${S.dsr.bank2}% (2금융권)`, v: dsrMax(S.dsr.bank2), short: `스트레스 DSR ${S.dsr.bank2}%` };
@@ -1860,7 +1940,7 @@ function renderMort() {
     <div class="kpis">
       ${kpi('스트레스 DSR', SDSR, dsrStatus(SDSR), 70, dsrMarks(), true)}
       ${kpi('DTI', DTI, limitStatus(DTI, dtiLim), 100, [{ v: dtiLim, label: dtiLim + '%' }])}
-      ${kpi(`LTV${ltvTags.length ? ' · ' + ltvTags.join(' · ') : ''}`, LTV, limitStatus(LTV, ltvLim), 100, [{ v: ltvLim, label: ltvLim + '%' }])}
+      ${kpi(`LTV${ten.cut ? ' (선순위 포함)' : ''}${ltvTags.length ? ' · ' + ltvTags.join(' · ') : ''}`, LTV, limitStatus(LTV, ltvLim), 100, [{ v: ltvLim, label: ltvLim + '%' }])}
     </div>
     <p class="small">1금융권은 DSR ${S.dsr.bank1}%, 2금융권은 DSR ${S.dsr.bank2}% 기준이 적용됩니다.</p>
 
@@ -1870,6 +1950,7 @@ function renderMort() {
       ...(exc ? [['규제 예외', '적용 (금액 상한 없음 · 규제 전 LTV · 스트레스 · 만기 ' + S.exc.term + '년)']] : []),
       ['주택가격 (KB시세)', korMan(price)],
       ['대출 희망금액', korMan(L)],
+      ...tenantRows(ten),
       ['금리 (실제)', `${rate.toFixed(2)}% · ${RTYPES[rtype]}`],
       ['대출기간 · 상환', `${years}년 · ${mName}${grace ? ` · 거치 ${grace}년` : ''}`],
       ['기존 대출', exText(ex)]
@@ -1881,7 +1962,7 @@ function renderMort() {
         <div class="b2"><small>2금융권 기준</small><strong>${ready ? korMan(f2.v) : '—'}</strong><em>제한 요인 · ${f2.short}</em></div>
       </div>
       ${maxTable([cLtv, cCap, cD1, cD2])}
-      ${ready && L > f1.v ? `<div class="alert">희망 대출금액 ${korMan(L)}이 1금융권 최대 가능금액을 초과합니다.</div>` : ''}`)}
+      ${ready && L > f1.v ? `<div class="alert">희망 대출금액 ${korMan(L)}이 1금융권 최대 가능금액을 초과합니다.</div>` : ''}${tenantAlert(ten)}`)}
 
     ${sec(3, '스트레스 DSR 산정', `
       <div class="formula">
@@ -1947,6 +2028,9 @@ function equityCalc() {
 const REFI_AREA = { spec: '기존 규제지역 (강남·서초·송파·용산)', r627: '6.27 지정 규제지역', r1015: '10.15 지정 규제지역', metro: '수도권' };
 function syncEquityInputs(e) {
   $('#eEvictBox').hidden = !e.evict;
+  // 전세퇴거자금은 내보내는·후속 세입자 보증금을 위에서 따로 계산하므로 이 칸을 쓰지 않음 (두 번 빼는 것 방지)
+  $('#eTenBox').hidden = e.evict;
+  syncTenant('e', e.region, e.ltv, e.price, e.senior);
   $('#eRefiBox').hidden = !e.refi;
   $$('[data-refi-ltv]').forEach(el => el.textContent = `LTV ${S.equity.refiLtv[el.dataset.refiLtv]}%`);
   $('#eRefiNote').innerHTML = !e.refi ? '' : e.house === 'multi' ? '<span style="color:var(--bad);font-weight:700">⛔ 대환은 1주택자만 가능합니다 (다주택 취급 불가)</span>' : `<b>${REFI_AREA[e.refiArea]}</b> 대환 → <b>LTV ${e.baseLtv}%</b>를 적용합니다 · <b>1주택자만</b> 가능<br>
@@ -1991,7 +2075,8 @@ function renderEquity() {
   const add = stressOf(rtype, e.region === 'local', years), sRate = rate + add;
   const newS = dsrPay(L, sRate, years, method, grace), newA = annualPay(L, rate, years - grace, method);
   const SDSR = inc ? (newS + ex.dsr) / inc * 100 : NaN;
-  const prior = senior + e.next;                                   // LTV 계산 시 먼저 빼는 금액 (유지 대출 + 후속세입자 보증금)
+  const ten = e.evict ? { dep: 0, cut: 0 } : tenantCalc('e', e.region);
+  const prior = senior + e.next + ten.cut;                                   // LTV 계산 시 먼저 빼는 금액 (유지 대출 + 후속세입자 보증금 + 선순위 전월세보증금)
   const LTV = price ? (L + prior) / price * 100 : NaN;
   const unitS = dsrPay(1, sRate, years, method, grace);
   const dsrMax = lim => inc ? Math.max(0, (inc * lim / 100 - ex.dsr) / unitS) : 0;
@@ -2041,6 +2126,7 @@ function renderEquity() {
       ['주택가격 (KB시세)', korMan(price)],
       ...(senior ? [['유지할 선순위 대출', korMan(senior)]] : []),
       ['대출 희망금액', korMan(L)],
+      ...tenantRows(ten),
       ['금리 (실제)', `${rate.toFixed(2)}% · ${RTYPES[rtype]}`],
       ['대출기간 · 상환', `${years}년 · ${mName}${grace ? ` · 거치 ${grace}년` : ''}`],
       ['기존 대출', exText(ex)]
@@ -2055,7 +2141,7 @@ function renderEquity() {
       </div>
       ${maxTable([...base, cD1, cD2])}
       ${e.refi && L > e.refiBal ? `<div class="alert">대환은 기존 대출 잔액 ${korMan(e.refiBal)}을 넘을 수 없습니다. (희망 ${korMan(L)})</div>`
-        : ready && L > f1.v ? `<div class="alert">희망 대출금액 ${korMan(L)}이 1금융권 최대 가능금액을 초과합니다.</div>` : ''}`)}
+        : ready && L > f1.v ? `<div class="alert">희망 대출금액 ${korMan(L)}이 1금융권 최대 가능금액을 초과합니다.</div>` : ''}${tenantAlert(ten)}`)}
 
     ${sec(++n, '스트레스 DSR 산정', `
       <div class="formula">
@@ -2235,6 +2321,7 @@ const SETTINGS = [
     ['equity.refiLtv.spec', '대환 LTV · 기존 규제지역 (강남·서초·송파·용산)', '%'], ['equity.refiLtv.r627', '대환 LTV · 6.27 지정 규제지역', '%'], ['equity.refiLtv.r1015', '대환 LTV · 10.15 지정 규제지역', '%'], ['equity.refiLtv.metro', '대환 LTV · 수도권', '%']]],
   ['거치기간', [['grace.buyMax', '주택구입자금 최대 거치', '년'], ['grace.equityMax', '주담대(자담) 입력 최대 거치', '년'], ['grace.deemDiv', '거치가 대출기간의 1/N 초과 시 일시상환 간주 (N)', '분의 1'], ['grace.deemTerm', '일시상환 간주 시 인정만기 (최대)', '년']]],
   ['규제 예외 단지 (주택구입자금)', [['exc.term', '최대 만기', '년'], ['exc.stress.variable', '스트레스 · 변동금리', '%p'], ['exc.stress.mixed', '스트레스 · 혼합형', '%p'], ['exc.stress.periodic', '스트레스 · 5년 주기형', '%p']]],
+  ['지역별 소액보증금 (선순위 전월세보증금과 비교)', [['small.seoul', '서울', '만원'], ['small.over', '과밀억제권역·세종 등', '만원'], ['small.city', '광역시·안산·광주·파주·이천·평택', '만원'], ['small.etc', '그 밖의 지역', '만원']]],
   ['전세자금대출', [['jeonse.dsr', 'DSR 기준 (DSR 적용 대상)', '%'], ['stress.jeonse', '스트레스 가산 (DSR 적용 대상)', '%p'], ['jeonse.dti', 'DTI 한도', '%'], ['jeonse.ratio', '보증금 대비 한도', '%'], ['jeonse.capOne', '1주택자 최대 한도', '만원'], ['jeonse.capMember', '세대원 유주택 최대 한도', '만원'], ['jeonse.capSgi', 'SGI 보증 최대 한도', '만원'], ['jeonse.capHug', 'HUG 보증 최대 한도', '만원']]]
 ];
 function openSettings(src = S) {
@@ -2314,7 +2401,8 @@ $('#btnReset').onclick = () => {
   clearTimeout(resetArm); resetArm = 0; b.textContent = '초기화'; b.classList.remove('armed');
   $('#futUse').checked = false; futTblOpen = true;
   ['#npsPay', '#nhisPay', '#spNpsPay', '#spNhisPay'].forEach(s => { $(s).value = ''; formatWon($(s)); });
-  ['#ePrice', '#eSenior', '#eAmt', '#eDeposit', '#eNextDep', '#eSrcIn', '#eSrcLoan', '#eOther', '#eRefiBal'].forEach(s => { $(s).value = ''; formatMoney($(s)); });
+  ['#ePrice', '#eSenior', '#eAmt', '#eDeposit', '#eNextDep', '#eSrcIn', '#eSrcLoan', '#eOther', '#eRefiBal', '#mTen', '#eTen'].forEach(s => { $(s).value = ''; formatMoney($(s)); });
+  $('#mTenOn').checked = false; $('#eTenOn').checked = false; $('#mTenArea').value = ''; $('#eTenArea').value = '';
   $('#eRate').value = ''; $('#eYears').value = 30; $('#ePreBuy').checked = false; $('#ePreTenant').checked = false;
   ['eHouse=one', 'ePurpose=general', 'eEvict=next', 'eSrc=jeonse', 'eMethod=equal', 'eRefiArea=spec'].forEach(x => { const [n, v] = x.split('='); $(`input[name=${n}][value=${v}]`).checked = true; });
   ['#income', '#spouse', '#cardUse', '#spCardUse', '#mPrice', '#mAmt', '#jDeposit', '#jAmt'].forEach(s => { $(s).value = ''; formatMoney($(s)); });
@@ -2407,6 +2495,7 @@ fillYears($('#jYears'), 10, 2);
 fillYears($('#eYears'), 40, 30);
 fillGrace($('#mGrace'), num(S.grace.buyMax)); fillGrace($('#eGrace'), num(S.grace.equityMax));   // 되살리기 전에 선택지 채움
 buildSegs();
+['m', 'e'].forEach(p => syncTenant(p, 'metro', 0, 0));   // 되살리기 전에 선택지 채움
 { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $('#cdate').value = d.toISOString().slice(0, 10); $('#cdateTop').textContent = '상담일 ' + $('#cdate').value; }
 $$('.money').forEach(formatMoney);
 renderLoans();
