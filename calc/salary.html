@@ -149,7 +149,7 @@ button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
       </div>
     </div>
     <div class="note">
-      · 국민연금 <b id="nNP"></b> · 건강보험 <b id="nHI"></b> · 장기요양 (건강보험료의 <b id="nLT"></b>) · 고용보험 <b id="nEI"></b> (모두 근로자 부담분 · 2026년 요율 · 국민연금 기준소득월액 상한 659만원(2026.7~2027.6))<br>
+      · 국민연금 <b id="nNP"></b> · 건강보험 <b id="nHI"></b> · 장기요양 (건강보험료의 <b id="nLT"></b>) · 고용보험 <b id="nEI"></b> (모두 근로자 부담분 · <span id="nYr"></span>년 요율 · 국민연금 기준소득월액 상한 659만원(2026.7~2027.6))<br>
       · 소득세는 근로소득공제·인적공제·4대보험 공제·근로소득세액공제를 반영해 1년 세금을 계산한 뒤 12로 나눈 <b>추정치</b>입니다. 실제 회사의 원천징수(간이세액표)와 몇 천 원 차이가 날 수 있고, 연말정산 결과와는 다릅니다.
     </div>
   </section>
@@ -180,10 +180,11 @@ button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
 </main>
 
 <script>
-// ── 2026년 기준 요율 (바뀌면 여기만 고침) ──
-const NP_RATE = 4.75, NP_MAX = 659e4, NP_MIN = 41e4;   // 국민연금 근로자 % · 기준소득월액 상·하한 (2026.7 ~ 2027.6 · 보건복지부 고시)
+// ── 기준 요율 (바뀌면 여기만 고침) · 2027년 1월 1일(한국 시간)부터 2027년 요율로 자동 전환 ──
+const Y27 = Date.now() >= Date.parse('2027-01-01T00:00:00+09:00');
+const NP_RATE = Y27 ? 5 : 4.75, NP_MAX = 659e4, NP_MIN = 41e4;   // 국민연금 근로자 % · 기준소득월액 상·하한 (2026.7 ~ 2027.6 · 보건복지부 고시)
 const HI_RATE = 3.595;                                 // 건강보험 근로자 %
-const LT_RATE = 13.14;                                 // 장기요양: 건강보험료의 %
+const LT_RATE = Y27 ? 0.9994 / 7.19 * 100 : 13.14;     // 장기요양: 건강보험료의 % (2027년 소득 대비 0.9994% ÷ 건강보험 7.19% = 약 13.90%)
 const EI_RATE = 0.9;                                   // 고용보험 근로자 %
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const num = v => +String(v || '').replace(/[^\d.]/g, '') || 0;
@@ -263,7 +264,7 @@ $$('.step').forEach(s => s.querySelectorAll('button').forEach(b => b.onclick = (
   if (k === 'kid' && st.kid > st.fam - 1) { st.fam = Math.min(11, st.kid + 1); $('#fam').textContent = st.fam; }
   $('#' + k).textContent = st[k]; calc();
 }));
-$('#nNP').textContent = NP_RATE + '%'; $('#nHI').textContent = HI_RATE + '%'; $('#nLT').textContent = LT_RATE + '%'; $('#nEI').textContent = EI_RATE + '%';
+$('#nNP').textContent = NP_RATE + '%'; $('#nHI').textContent = HI_RATE + '%'; $('#nYr').textContent = Y27 ? 2027 : 2026; $('#nLT').textContent = LT_RATE.toFixed(2) + '%'; $('#nEI').textContent = EI_RATE + '%';
 $('#pay').value = '5,000'; $('#free').value = '20';
 calc();
 </script>
