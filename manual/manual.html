@@ -219,12 +219,12 @@ html{scroll-behavior:smooth}
     <tbody>
       <tr><td><b>증빙소득</b><br><span class="muted">근로·사업</span></td><td>본인 연소득 (만원)</td><td>입력한 금액 그대로</td></tr>
       <tr><td><b>인정소득</b><br><span class="muted">건보료·국민연금</span></td><td>3개월 평균 월 납부액 (원, 본인 부담분)</td><td>월 납부액 ÷ 환산율 × 12개월, 둘 다 넣으면 큰 쪽 × <b>95%</b></td></tr>
-      <tr><td><b>신고소득</b><br><span class="muted">카드사용액 등</span></td><td>연간 카드사용액 (만원)</td><td>카드사용액 ÷ 40.9% × <b>90%</b>, 상한 5,000만원</td></tr>
+      <tr><td><b>신고소득</b><br><span class="muted">카드사용액 등</span></td><td>연간 카드사용액 (만원)</td><td>카드사용액 ÷ 42.4% × <b>90%</b>, 상한 5,000만원</td></tr>
     </tbody>
   </table></div>
-  <div class="formula">인정소득 = max(국민연금 월액 ÷ 9.5%(2027.4.1부터 10%), 건강보험료 월액 ÷ 3.595%) × 12 × 95%</div>
-  <p>국민연금은 <b>2027년 1월분부터 요율이 10%</b>로 오릅니다. 최근 3개월 평균 납부액으로 계산하므로 계산기의 환산율은 <b>2027년 4월 1일에 9.5%에서 10%로 자동으로 바뀝니다</b>.</p>
-  <div class="formula">신고소득 = min(연간 카드사용액 ÷ 40.9% × 90%, 5,000만원)</div>
+  <div class="formula">인정소득 = max(국민연금 월액 ÷ 10%, 건강보험료 월액 ÷ 3.595%) × 12 × 95%</div>
+  <p>위 기준율은 <b>2027년 1월 1일부터</b> 적용됩니다. 2026년 12월 31일까지는 국민연금 9.5%, 신용카드 40.9%로 계산합니다.</p>
+  <div class="formula">신고소득 = min(연간 카드사용액 ÷ 42.4% × 90%, 5,000만원)</div>
   <p>인정·신고소득을 고르면 연소득 칸이 자동으로 채워지고, 계산 과정이 바로 아래에 표시됩니다. 신고소득은 본인 소득이 없거나 부부합산 소득이 2,400만원 이하일 때 씁니다.</p>
 
   <h3>배우자 소득 합산</h3>
@@ -266,7 +266,7 @@ html{scroll-behavior:smooth}
       <tr><td>할부·리스·카드론</td><td>잔여 개월 수로 원리금균등 계산</td></tr>
     </tbody>
   </table></div>
-  <div class="note"><b>DTI에서는</b> 주택담보대출을 뺀 기존 기타부채 이자를 기타부채 추정금리(현재 <span class="mono">5.58%</span>)로 계산합니다. 신규 전세자금대출은 실제 금리로 계산합니다.</div>
+  <div class="note"><b>DTI에서는</b> 주택담보대출을 뺀 기존 기타부채 이자를 기타부채 추정금리(현재 <span class="mono">5.65%</span>)로 계산합니다. 신규 전세자금대출은 실제 금리로 계산합니다.</div>
 </section>
 
 <!-- 5 -->
@@ -382,7 +382,7 @@ html{scroll-behavior:smooth}
   <ol class="steps">
     <li><div><b>전세 주택 지역</b>: 수도권·규제지역 또는 지방</div></li>
     <li><div><b>주택 보유</b>: 무주택 · 1주택(본인·배우자) · 본인·배우자 무주택 세대원 유주택 · 다주택</div></li>
-    <li><div><b>보증기관</b>: SGI(최대 5억) 또는 HUG(최대 4억, 증빙소득만)</div></li>
+    <li><div><b>보증기관</b>: SGI(최대 5억) 또는 HUG(최대 4억 · 지방 3.2억, 증빙소득만)</div></li>
     <li><div><b>전세보증금</b>, <b>대출 희망금액</b>, <b>금리</b>, <b>대출기간</b></div></li>
   </ol>
   <div class="tw"><table>
@@ -390,7 +390,7 @@ html{scroll-behavior:smooth}
     <tbody>
       <tr><td>무주택</td><td>미적용 (DTI만)</td><td>보증기관 한도</td></tr>
       <tr><td>1주택 · 수도권·규제지역 전세</td><td>적용 (40%)</td><td>최대 2억원</td></tr>
-      <tr><td>1주택 · 지방 전세</td><td>미적용 (DTI만)</td><td>보증기관 한도</td></tr>
+      <tr><td>1주택 · 지방 전세</td><td>미적용 (DTI만)</td><td>SGI 3억원 · HUG 2억원</td></tr>
       <tr><td>본인·배우자 무주택 · 세대원 유주택</td><td>적용 (40%)</td><td>최대 5억원</td></tr>
       <tr><td>1주택 · 비거주 (2027.1.1~)</td><td colspan="2">수도권·규제지역 아파트를 세 주고 있고 본인·배우자 모두 산 적이 없으면 원칙적 금지 (예외 있음)</td></tr>
       <tr><td>다주택</td><td colspan="2">전세자금대출 불가</td></tr>
@@ -398,7 +398,7 @@ html{scroll-behavior:smooth}
   </table></div>
   <ul>
     <li>전세대출은 만기일시상환이므로 DSR·DTI 모두 <b>연 이자만</b> 반영합니다.</li>
-    <li>DSR 적용 시 실제 금리 + 스트레스 1.5%p로 이자를 계산합니다.</li>
+    <li>DSR 적용 시 실제 금리 + 스트레스 1.5%p로 이자를 계산합니다. 소득은 <b>본인 소득만</b> 씁니다(부부 합산은 DTI에만).</li>
     <li>DTI 한도는 지역과 관계없이 40%입니다.</li>
   </ul>
   <div class="note warn"><b>HF(주택금융공사) 보증</b>은 HF 규정을 따르므로 이 계산식과 맞지 않습니다.</div>

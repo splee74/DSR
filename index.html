@@ -1325,9 +1325,9 @@ const DEFAULTS = {
   dti:    { metro: 60, reg: 40, local: 60 },
   cap:    { on: { metro: true, reg: true, local: false }, t1: 150000, c1: 60000, t2: 250000, c2: 40000, c3: 20000 },
   deem:   { credit: 5, nonhouse: 8, office: 8, midpay: 25, guar: 10, secur: 8 },
-  jeonse: { ratio: 80, dti: 40, dsr: 40, capOne: 20000, capMember: 50000, capSgi: 50000, capHug: 40000 },   // capSgi·capHug: 보증기관별 최대 한도
+  jeonse: { ratio: 80, dti: 40, dsr: 40, capOne: 20000, capMember: 50000, capSgi: 50000, capHug: 40000, capHugLocal: 32000, capOneSgiLocal: 30000, capOneHugLocal: 20000, hugDep: 70000, hugDepLocal: 50000 },   // capSgi·capHug: 보증기관별 최대 한도 · capOne…Local: 지방 전세 1주택자 · hugDep: HUG 보증 대상 전세보증금
   inc:    { cardRate: 40.9, cardPct: 90, cardCap: 5000, npsRate: 9.5, nhisRate: 3.595, recogPct: 95, mixCap: 5000 },   // mixCap: 인정·신고소득이 들어간 소득 합계 상한
-  debt:   { otherRate: 5.52 },
+  debt:   { otherRate: 5.65 },
   // 주담대(자담): 수도권·규제지역 가계일반자금 물건당 상한 · 6.27 이전 조건 LTV · 다주택 LTV 차감
   equity: { excDti: 60, cap: 10000, preLtv: { metro: 70, spec: 40, reg: 70, local: 70 }, multiCut: 10,
             // 대환: 주택의 규제 구분별 LTV (기존 규제지역 = 강남·서초·송파·용산)
@@ -1367,23 +1367,28 @@ function merge(a, b) {
   }
   return a;
 }
-// 국민연금 환산율(인정소득): 2027년 1월분부터 요율 10% → 최근 3개월 평균이 모두 10%가 되는 2027-04-01(한국 시간)부터 9.5 를 10 으로 자동 전환 (저장값이 9.5 가 아니면 그대로)
-const NPS10 = Date.now() >= Date.parse('2027-04-01T00:00:00+09:00');
-const npsStep = o => { if (NPS10 && +o.inc?.npsRate === 9.5) o.inc.npsRate = 10; return o; };
-npsStep(DEFAULTS);
+// 인정·신고소득 기준율: 2027-01-01(한국 시간)부터 2027년 기준율로 자동 전환 (은행 안내: 국민연금 9.5 → 10 · 신용카드 40.9 → 42.4 · 건강보험 3.595 그대로)
+//  저장값이 2026년 기준율일 때만 바꿈
+const Y27 = Date.now() >= Date.parse('2027-01-01T00:00:00+09:00');
+const rateStep = o => {
+  if (Y27 && +o.inc?.npsRate === 9.5) o.inc.npsRate = 10;
+  if (Y27 && +o.inc?.cardRate === 40.9) o.inc.cardRate = 42.4;
+  return o;
+};
+rateStep(DEFAULTS);
 let S = clone(DEFAULTS);
 // 규제 설정은 관리자가 저장한 settings.json(사이트)을 모두가 함께 씀 · 관리자 기기 = 은행금리 관리자 토큰이 있는 기기
 const ADMIN_KEY = 'bankAdminToken', SET_FILE = 'settings.json', REPO = 'splee74/DSR';
 const adminToken = () => { try { return localStorage.getItem(ADMIN_KEY) || ''; } catch (e) { return ''; } };
 // 예전 기기별 설정(dsrcalc.settings)은 지우지 않음: 사이트에 아직 settings.json 이 없을 때 관리자 기기에서만 출발값으로 씀
 const oldLocal = () => { try { return JSON.parse(localStorage.getItem('dsrcalc.settings')); } catch (e) { return null; } };
-if (adminToken() && oldLocal()) S = npsStep(merge(clone(DEFAULTS), oldLocal()));
+if (adminToken() && oldLocal()) S = rateStep(merge(clone(DEFAULTS), oldLocal()));
 async function loadSettings() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
     const r = await fetch(SET_FILE + '?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return false;   // 아직 settings.json 이 없으면 기본값(관리자 기기는 예전 설정)
-    S = npsStep(merge(clone(DEFAULTS), await r.json()));
+    S = rateStep(merge(clone(DEFAULTS), await r.json()));
     return true;
   } catch (e) { return false; }
 }
@@ -1560,14 +1565,14 @@ function buildSegs() {
   $('#eMultiLbl').textContent = `LTV −${S.equity.multiCut}%p`;
   $('#segRtype').innerHTML = segHTML('mRtype', Object.fromEntries(Object.entries(RTYPES).map(([k, v]) => [k, `${v}<small>스트레스 +${fx(stressOf(k, false, 30))}%p · 지방 +${stressOf(k, true, 30)}%p</small>`])), t);
   $('#jStressLbl').textContent = `수도권·규제: DSR · 최대 ${korMan(S.jeonse.capOne)}`;
-  $('#jSgiLbl').textContent = `최대 ${korMan(S.jeonse.capSgi)}`; $('#jHugLbl').textContent = `최대 ${korMan(S.jeonse.capHug)} · 증빙소득만`;
+  $('#jSgiLbl').textContent = `최대 ${korMan(S.jeonse.capSgi)}`; $('#jHugLbl').textContent = `최대 ${korMan(S.jeonse.capHug)} · 지방 ${korMan(S.jeonse.capHugLocal)} · 증빙소득만`;
   $('#jMemberLbl').textContent = `DSR 적용 · 최대 ${korMan(S.jeonse.capMember)}`;
-  $('#jNote').innerHTML = `· <b>1주택</b>(본인+배우자 1주택): <b>수도권·규제지역</b>에서 전세대출 시 DSR 적용 · 최대 <b>${korMan(S.jeonse.capOne)}</b> (보유 주택 위치와 무관) · 지방은 DSR 미적용<br>
+  $('#jNote').innerHTML = `· <b>1주택</b>(본인+배우자 1주택): <b>수도권·규제지역</b>에서 전세대출 시 DSR 적용 · 최대 <b>${korMan(S.jeonse.capOne)}</b> (보유 주택 위치와 무관) · 지방은 DSR 미적용, 최대 SGI <b>${korMan(S.jeonse.capOneSgiLocal)}</b> · HUG <b>${korMan(S.jeonse.capOneHugLocal)}</b><br>
     · <b>본인 무주택 · 세대원 유주택</b>(등본상 부모·자녀 등 유주택): DSR 적용 · 최대 <b>${korMan(S.jeonse.capMember)}</b><br>
-    · DSR 적용 시 실제 금리 + 스트레스 <b>${fx(S.stress.jeonse)}%p</b>로 이자 산정, 기준 <b>${S.jeonse.dsr}%</b><br>
+    · DSR 적용 시 실제 금리 + 스트레스 <b>${fx(S.stress.jeonse)}%p</b>로 이자 산정, 기준 <b>${S.jeonse.dsr}%</b> · <b>부부 소득 합산 불가</b> (DSR은 본인 소득만, DTI는 합산)<br>
     · <b>무주택자</b>와 <b>지방 1주택자</b>는 DSR 미적용, DTI만 계산 · DTI 한도 <b>${S.jeonse.dti}%</b> (지역 무관)<br>
     · <b>다주택자</b>는 전세자금대출 불가<br>
-    · <b>2027.1.1부터</b> 수도권·규제지역 아파트를 세 주고 있고 본인·배우자 모두 그 집에 산 적이 없는 <b>1주택자</b>는 전세대출(신규·만기연장) <b>원칙적 금지</b> (직계가족에게 임대한 경우 등 예외)<br>
+    · <b>2027.1.1부터</b> 수도권·규제지역 아파트를 세 주고 있고 본인·배우자 모두 그 집에 산 적이 없는 <b>1주택자</b>는 전세대출(신규·만기연장) <b>원칙적 금지</b> (직계가족에게 임대한 경우, 2026.12.31까지 전세계약한 경우 등 예외)<br>
     · 만기일시상환이므로 DSR·DTI 모두 <b>연 이자</b>만 반영 (DTI: 신규 전세대출은 실제 금리, 기존 기타부채는 추정금리)`;
 }
 // 지역별 스트레스 가산금리: 수도권·규제지역 / 지방
@@ -1755,7 +1760,7 @@ function formatWon(el) {
   const h = el.closest('.field')?.querySelector('.hint');
   if (h) h.textContent = raw ? wonText(+raw) : '';
 }
-const recogTip = () => `<br><small style="color:var(--muted);font-size:11.5px">※ 인정소득은 환산 소득의 ${S.inc.recogPct}%만 인정됩니다 (신고소득은 ${S.inc.cardPct}%)<br>※ 건강보험료는 <b>지역가입자 세대주</b>만 인정 · <b>장기요양보험료는 빼고</b> 건강보험료만 입력${NPS10 ? '' : '<br>※ 국민연금은 <b>2027년 1월분부터 요율이 10%</b>로 오릅니다. 최근 3개월 평균 납부액 기준이라 계산기는 <b>2027년 4월 1일부터 10%</b>로 계산합니다'}</small>`;
+const recogTip = () => `<br><small style="color:var(--muted);font-size:11.5px">※ 인정소득은 환산 소득의 ${S.inc.recogPct}%만 인정됩니다 (신고소득은 ${S.inc.cardPct}%)<br>※ 건강보험료는 <b>지역가입자 세대주</b>만 인정 · <b>장기요양보험료는 빼고</b> 건강보험료만 입력${Y27 ? '' : '<br>※ <b>2027년 1월 1일부터</b> 국민연금 환산율은 <b>10%</b>, 신용카드 사용요율은 <b>42.4%</b>로 자동으로 바뀝니다'}</small>`;
 function syncRecogIncome(who = 'me') {
   const o = INC_IN[who], on = o.on() && o.type() === '인정소득';
   $(o.recog).hidden = !on;
@@ -1813,6 +1818,7 @@ function income(useFuture) {
   const f = futureCalc();
   return incomeRule(f.me.apply ? f.me.fut : f.me.base, f.sp ? (f.sp.apply ? f.sp.fut : f.sp.base) : 0).v;
 }
+const incomeOwn = () => { const v = num($('#income').value); return incTypes().me === '증빙소득' ? v : Math.min(v, S.inc.mixCap); };
 function incomeText(useFuture) {
   const t = $('input[name=incType]:checked').value, sp = $('#spouseOn').checked;
   const f = useFuture ? futureCalc() : null, ex = [];
@@ -2181,7 +2187,7 @@ function renderEquity() {
 
 /* ---------- 전세자금대출 보고서 ---------- */
 function renderJeonse() {
-  const inc = income(), ex = existingSum();
+  const inc = income(), ex = existingSum(), incD = incomeOwn();   // 전세 DSR은 부부 소득 합산 불가 → 본인 소득만 (DTI는 합산)
   const house = $('input[name=jHouse]:checked').value;
   const head = reportHead('상담 결과 보고서', '전세자금대출 한도 분석');
   if (house === 'multi') {
@@ -2194,23 +2200,24 @@ function renderJeonse() {
   const oneLocal = house === 'one' && jLocal;
   const dsrOn = (house === 'one' && !jLocal) || house === 'member';
   const who = house === 'one' ? '1주택자' : house === 'member' ? '세대원 유주택' : '무주택자';
-  const capV = house === 'one' ? (jLocal ? Infinity : S.jeonse.capOne) : S.jeonse.capMember;
+  const guar = $('input[name=jGuar]:checked').value;
+  const capV = house === 'one' ? (!jLocal ? S.jeonse.capOne : guar === 'hug' ? S.jeonse.capOneHugLocal : S.jeonse.capOneSgiLocal) : S.jeonse.capMember;
   const dep = num($('#jDeposit').value), L = num($('#jAmt').value), rate = rateNum($('#jRate').value);
   const years = +$('#jYears').value, dtiLim = S.jeonse.dti, dsrLim = S.jeonse.dsr;
   const add = S.stress.jeonse, sRate = rate + add, dRate = rate;   // 본건 신규 전세대출 DTI는 실제 금리
   const intA = L * rate / 100, intS = L * sRate / 100, intD = L * dRate / 100;
-  const DSR = dsrOn && inc ? (intS + ex.dsr) / inc * 100 : NaN;
+  const DSR = dsrOn && incD ? (intS + ex.dsr) / incD * 100 : NaN;
   const DTI = inc ? (intD + ex.dti) / inc * 100 : NaN;
   const ratio = dep ? L / dep * 100 : NaN;
-  const byLim = (lim, base, r) => !inc ? 0 : r ? Math.max(0, (inc * lim / 100 - base) / (r / 100)) : Infinity;
+  const byLim = (lim, base, r, y = inc) => !y ? 0 : r ? Math.max(0, (y * lim / 100 - base) / (r / 100)) : Infinity;
 
   const cDep = { label: `보증금 대비 ${S.jeonse.ratio}%`, v: dep * S.jeonse.ratio / 100, short: `보증금 ${S.jeonse.ratio}%` };
   const cDti = { label: `DTI ${dtiLim}%`, v: byLim(dtiLim, ex.dti, dRate), short: `DTI ${dtiLim}%` };
   const cDsr = dsrOn
-    ? { label: `스트레스 DSR ${dsrLim}%`, v: byLim(dsrLim, ex.dsr, sRate), short: `스트레스 DSR ${dsrLim}%` }
+    ? { label: `스트레스 DSR ${dsrLim}%`, v: byLim(dsrLim, ex.dsr, sRate, incD), short: `스트레스 DSR ${dsrLim}%` }
     : { label: oneLocal ? 'DSR (지방 1주택자 미적용)' : 'DSR (무주택자 미적용)', v: Infinity, text: '해당 없음' };
-  // 보증기관별 최대 한도 (SGI 5억 · HUG 4억) · HUG는 증빙소득만 (배우자 합산 시 배우자도)
-  const guar = $('input[name=jGuar]:checked').value, gName = guar.toUpperCase(), gCap = guar === 'hug' ? S.jeonse.capHug : S.jeonse.capSgi;
+  // 보증기관별 최대 한도 (SGI 5억 · HUG 수도권 4억·지방 3.2억) · HUG는 증빙소득만 (배우자 합산 시 배우자도)
+  const gName = guar.toUpperCase(), gCap = guar === 'hug' ? (jLocal ? S.jeonse.capHugLocal : S.jeonse.capHug) : S.jeonse.capSgi;
   const it = incTypes(), nonProof = [it.me !== '증빙소득' ? '본인 ' + it.me : '', it.sp && !it.blocked && it.sp !== '증빙소득' ? '배우자 ' + it.sp : ''].filter(Boolean);
   if (guar === 'hug' && nonProof.length) {
     MB = { k: 'HUG 보증', v: '불가', st: 'bad', m: '—' };
@@ -2220,7 +2227,8 @@ function renderJeonse() {
   const cGuar = { label: `${gName} 보증 최대 한도`, v: gCap, short: `${gName} 한도 ${korMan(gCap)}` };
   const items = [cDep, cGuar, cDsr, cDti];
   if (dsrOn) items.splice(1, 0, { label: `${who} 최대 한도`, v: capV, short: `${who} 한도 ${korMan(capV)}` });
-  if (oneLocal) items.splice(1, 0, { label: '1주택자 한도 (지방 · 보증기관별 한도 확인)', v: Infinity, text: '보증기관 기준' });
+  if (oneLocal) items.splice(1, 0, { label: `1주택자 최대 한도 (지방 · ${gName})`, v: capV, short: `1주택자 한도 ${korMan(capV)}` });
+  const hugDepMax = jLocal ? S.jeonse.hugDepLocal : S.jeonse.hugDep;
   const f = pickMin(items);
   items.forEach(c => c.bind = c === f);
   const ready = inc && dep;
@@ -2232,7 +2240,7 @@ function renderJeonse() {
     : dsrOn
       ? `${house === 'one' ? '1주택자로' : '본인·배우자는 무주택이나 세대원이 유주택이므로'} 스트레스 DSR(+${fx(add)}%p)은 <span class="hl">${pct(DSR)}</span>로 기준(${dsrLim}%) ${DSR <= dsrLim ? '이내' : '<b>초과</b>'}이며,
          DTI는 <b>${pct(DTI)}</b>로 한도(${dtiLim}%) ${dtiOk}입니다. 최대 <span class="hl">${korMan(f.v)}</span>까지 가능하며, 한도를 결정하는 요인은 <b>${f.short}</b>입니다.`
-      : `무주택자로 DSR은 적용되지 않으며, DTI는 <span class="hl">${pct(DTI)}</span>로 한도(${dtiLim}%) ${dtiOk}입니다.
+      : `${oneLocal ? '지방 전세 1주택자로' : '무주택자로'} DSR은 적용되지 않으며, DTI는 <span class="hl">${pct(DTI)}</span>로 한도(${dtiLim}%) ${dtiOk}입니다.
          최대 <span class="hl">${korMan(f.v)}</span>까지 가능하며, 한도를 결정하는 요인은 <b>${f.short}</b>입니다.`;
 
   const dsrSt = !isFinite(DSR) ? ['na', '소득 입력 필요'] : DSR <= dsrLim ? ['ok', `기준 ${dsrLim}% 이내`] : ['bad', `기준 ${dsrLim}% 초과`];
@@ -2242,13 +2250,14 @@ function renderJeonse() {
     <p class="summary">${summary}</p>
     <div class="kpis">
       ${dsrOn ? kpi(`스트레스 DSR · ${who}`, DSR, dsrSt, 70, [{ v: dsrLim, label: dsrLim + '%' }], true)
-              : kpi('DSR', NaN, ['na', '무주택자 미적용'], 70, [], true)}
+              : kpi('DSR', NaN, ['na', oneLocal ? '지방 1주택자 미적용' : '무주택자 미적용'], 70, [], true)}
       ${kpi('DTI', DTI, limitStatus(DTI, dtiLim), 100, [{ v: dtiLim, label: dtiLim + '%' }])}
       ${kpi('보증금 대비', ratio, limitStatus(ratio, S.jeonse.ratio), 100, [{ v: S.jeonse.ratio, label: S.jeonse.ratio + '%' }])}
     </div>
 
     ${sec(1, '상담 조건', cond([
       ['연소득', incomeText()],
+      ...(dsrOn && incD !== inc ? [['DSR 산정 소득', `${korMan(incD)} (본인만 · 부부 합산 불가)`]] : []),
       ['주택 보유', HOUSES[house]],
       ['전세 지역', jLocal ? '지방' : '수도권 · 규제지역'],
       ['보증기관', `${gName} (최대 ${korMan(gCap)})`],
@@ -2265,7 +2274,8 @@ function renderJeonse() {
       </div>
       ${maxTable(items)}
       ${ready && L > f.v ? `<div class="alert">희망 대출금액 ${korMan(L)}이 최대 가능금액을 초과합니다.</div>` : ''}
-      ${house === 'one' ? `<div class="alert">확인 필요: 2027.1.1부터 수도권·규제지역 아파트를 세 주고 있고 본인·배우자 모두 그 집에 산 적이 없으면 전세대출이 원칙적으로 금지됩니다. (예외 있음)</div>` : ''}`)}
+      ${guar === 'hug' && dep > hugDepMax ? `<div class="alert">HUG 보증은 전세보증금 ${korMan(hugDepMax)} 이하만 가능합니다. (${jLocal ? '지방' : '수도권'} 기준 · 월세가 있으면 환산해 합산)</div>` : ''}
+      ${house === 'one' ? `<div class="alert">확인 필요: 2027.1.1부터 수도권·규제지역 아파트를 세 주고 있고 본인·배우자 모두 그 집에 산 적이 없으면 전세대출이 원칙적으로 금지됩니다. (2026.12.31까지 전세계약한 경우 등 예외 있음)</div>` : ''}`)}
 
     ${dsrOn ? sec(3, '스트레스 DSR 산정', `
       <div class="formula">
@@ -2349,7 +2359,7 @@ const SETTINGS = [
   ['거치기간', [['grace.buyMax', '주택구입자금 최대 거치', '년'], ['grace.equityMax', '주담대(자담) 입력 최대 거치', '년'], ['grace.deemDiv', '거치가 대출기간의 1/N 초과 시 일시상환 간주 (N)', '분의 1'], ['grace.deemTerm', '일시상환 간주 시 인정만기 (최대)', '년']]],
   ['규제 예외 단지 (주택구입자금)', [['exc.term', '최대 만기', '년'], ['exc.stress.variable', '스트레스 · 변동금리', '%p'], ['exc.stress.mixed', '스트레스 · 혼합형', '%p'], ['exc.stress.periodic', '스트레스 · 5년 주기형', '%p']]],
   ['지역별 소액보증금 (선순위 전월세보증금과 비교)', [['small.seoul', '서울', '만원'], ['small.over', '과밀억제권역·세종 등', '만원'], ['small.city', '광역시·안산·광주·파주·이천·평택', '만원'], ['small.etc', '그 밖의 지역', '만원']]],
-  ['전세자금대출', [['jeonse.dsr', 'DSR 기준 (DSR 적용 대상)', '%'], ['stress.jeonse', '스트레스 가산 (DSR 적용 대상)', '%p'], ['jeonse.dti', 'DTI 한도', '%'], ['jeonse.ratio', '보증금 대비 한도', '%'], ['jeonse.capOne', '1주택자 최대 한도', '만원'], ['jeonse.capMember', '세대원 유주택 최대 한도', '만원'], ['jeonse.capSgi', 'SGI 보증 최대 한도', '만원'], ['jeonse.capHug', 'HUG 보증 최대 한도', '만원']]]
+  ['전세자금대출', [['jeonse.dsr', 'DSR 기준 (DSR 적용 대상)', '%'], ['stress.jeonse', '스트레스 가산 (DSR 적용 대상)', '%p'], ['jeonse.dti', 'DTI 한도', '%'], ['jeonse.ratio', '보증금 대비 한도', '%'], ['jeonse.capOne', '1주택자 최대 한도 (수도권·규제지역)', '만원'], ['jeonse.capMember', '세대원 유주택 최대 한도', '만원'], ['jeonse.capSgi', 'SGI 보증 최대 한도', '만원'], ['jeonse.capHug', 'HUG 보증 최대 한도 (수도권)', '만원'], ['jeonse.capHugLocal', 'HUG 보증 최대 한도 (지방)', '만원'], ['jeonse.capOneSgiLocal', '1주택자 한도 (지방 · SGI)', '만원'], ['jeonse.capOneHugLocal', '1주택자 한도 (지방 · HUG)', '만원'], ['jeonse.hugDep', 'HUG 전세보증금 상한 (수도권)', '만원'], ['jeonse.hugDepLocal', 'HUG 전세보증금 상한 (지방)', '만원']]]
 ];
 function openSettings(src = S) {
   $('#dlgBody').innerHTML = SETTINGS.map(([title, items]) => `<div class="sgroup"><h3>${title}</h3><div class="grid3">${

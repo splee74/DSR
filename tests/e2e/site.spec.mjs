@@ -137,3 +137,30 @@ test('주택가격 단위 경고 · 하단 1·2금융 최대 금액 나란히 �
   const over = await page.evaluate(() => { return document.querySelector('#mbBox2').getBoundingClientRect().right - document.querySelector('#btnPdf').getBoundingClientRect().left; });
   expect(over).toBeLessThanOrEqual(0);
 });
+
+test('전세: 지방 1주택 한도(SGI 3억 · HUG 2억) · DSR은 본인 소득만', async ({ page }) => {
+  await page.goto('index.html');
+  await closeDialogs(page);
+  const r = await page.evaluate(() => {
+    const pick = (n, v) => { document.querySelector(`input[name=${n}][value=${v}]`).checked = true; };
+    const set = (id, v) => { document.querySelector(id).value = v; };
+    tab = 'jeonse'; set('#income', '10000'); set('#jDeposit', '60000'); set('#jAmt', '20000'); set('#jRate', '4');
+    const out = {}, run = () => { recalc(); return document.querySelector('#mbM').textContent; };
+    pick('jHouse', 'one'); pick('jRegion', 'local'); pick('jGuar', 'sgi'); out.sgi = run();
+    pick('jGuar', 'hug'); out.hug = run(); out.warn = document.querySelector('#results').textContent.includes('HUG 보증은 전세보증금');
+    pick('jHouse', 'none'); out.hugNone = run();
+    pick('jHouse', 'one'); pick('jRegion', 'cap'); pick('jGuar', 'sgi'); set('#income', '5000');
+    document.querySelector('#spouseOn').checked = true; set('#spouse', '5000'); run(); out.dsr = document.querySelector('#mbV').textContent;
+    return out;
+  });
+  expect(r).toEqual({ sgi: '3억원', hug: '2억원', warn: true, hugNone: '3억 2,000만원', dsr: '22.00%' });
+});
+
+for (const [day, nps, card] of [['2026-12-31T23:00:00+09:00', 9.5, 40.9], ['2027-01-01T00:10:00+09:00', 10, 42.4]]) {
+  test(`인정·신고소득 기준율 자동 전환: ${day}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(day));
+    await page.goto('index.html');
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => [S.inc.npsRate, S.inc.cardRate])).toEqual([nps, card]);
+  });
+}
