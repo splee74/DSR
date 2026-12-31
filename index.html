@@ -769,6 +769,20 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
           <div class="hint"></div>
           <div class="note" id="cardCalc"></div>
         </div>
+        <div class="field full" id="y3Box" hidden>
+          <label class="chk"><input type="checkbox" id="y3On"> <span>3년치 소득으로 자동 계산 <span style="color:var(--muted);font-size:12.5px;font-weight:400;display:inline-block">(2027.1.25 시행 예정)</span></span></label>
+          <div id="y3Body" hidden>
+          <div class="grid3">
+            <div class="field"><label for="y31">최근 1년 소득</label>
+              <div class="inp"><input id="y31" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div><div class="hint"></div></div>
+            <div class="field"><label for="y32">1년 전 소득</label>
+              <div class="inp"><input id="y32" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div><div class="hint"></div></div>
+            <div class="field"><label for="y33">2년 전 소득</label>
+              <div class="inp"><input id="y33" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div><div class="hint"></div></div>
+          </div>
+          <div class="note" id="y3Calc" style="margin-top:8px"></div>
+          </div>
+        </div>
         <div class="field">
           <label for="income">본인 연소득</label>
           <div class="inp"><input id="income" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div>
@@ -807,6 +821,20 @@ dialog.exit-dlg{width:min(320px,calc(100vw - 48px))}
           <div class="inp"><input id="spCardUse" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div>
           <div class="hint"></div>
           <div class="note" id="spCardCalc"></div>
+        </div>
+        <div class="field full" id="spY3Box" hidden>
+          <label class="chk"><input type="checkbox" id="spY3On"> <span>배우자 3년치 소득으로 자동 계산 <span style="color:var(--muted);font-size:12.5px;font-weight:400;display:inline-block">(2027.1.25 시행 예정)</span></span></label>
+          <div id="spY3Body" hidden>
+          <div class="grid3">
+            <div class="field"><label for="spY31">최근 1년 소득</label>
+              <div class="inp"><input id="spY31" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div><div class="hint"></div></div>
+            <div class="field"><label for="spY32">1년 전 소득</label>
+              <div class="inp"><input id="spY32" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div><div class="hint"></div></div>
+            <div class="field"><label for="spY33">2년 전 소득</label>
+              <div class="inp"><input id="spY33" class="money" inputmode="numeric" placeholder="0"><span class="u">만원</span></div><div class="hint"></div></div>
+          </div>
+          <div class="note" id="spY3Calc" style="margin-top:8px"></div>
+          </div>
         </div>
         <div class="field full" id="incSum" hidden></div>
         <div class="field full future" id="futureBox">
@@ -1732,8 +1760,8 @@ function renderFuture(f) {
 }
 // 본인·배우자 소득 입력칸 (인정·신고소득은 납부액·카드사용액으로 자동 계산)
 const INC_IN = {
-  me: { type: () => $('input[name=incType]:checked').value, on: () => true, el: '#income', card: '#cardBox', use: '#cardUse', cardCalc: '#cardCalc', recog: '#recogBox', nps: '#npsPay', nhis: '#nhisPay', recogCalc: '#recogCalc' },
-  sp: { type: () => $('input[name=spType]:checked').value, on: () => $('#spouseOn').checked, el: '#spouse', card: '#spCardBox', use: '#spCardUse', cardCalc: '#spCardCalc', recog: '#spRecogBox', nps: '#spNpsPay', nhis: '#spNhisPay', recogCalc: '#spRecogCalc' }
+  me: { type: () => $('input[name=incType]:checked').value, on: () => true, el: '#income', card: '#cardBox', use: '#cardUse', cardCalc: '#cardCalc', recog: '#recogBox', nps: '#npsPay', nhis: '#nhisPay', recogCalc: '#recogCalc', y3: '#y3' },
+  sp: { type: () => $('input[name=spType]:checked').value, on: () => $('#spouseOn').checked, el: '#spouse', card: '#spCardBox', use: '#spCardUse', cardCalc: '#spCardCalc', recog: '#spRecogBox', nps: '#spNpsPay', nhis: '#spNhisPay', recogCalc: '#spRecogCalc', y3: '#spY3' }
 };
 // 신고소득: 연간 카드사용액 ÷ 신용카드 사용요율
 function syncCardIncome(who = 'me') {
@@ -1778,6 +1806,37 @@ function syncRecogIncome(who = 'me') {
   $(o.recogCalc).innerHTML = lines.length
     ? lines.join('<br>') + `<br>${a && b ? '둘 중 큰 금액 ' : ''}${korMan(big)} × 인정비율 <b>${S.inc.recogPct}%</b> = <b>${korMan(raw)}</b>` + (raw > v ? `<br>${korMan(raw)} → 인정소득 상한 <b>${korMan(S.inc.mixCap)}</b> 적용` : '') + `<br><span style="color:var(--brand-ink);font-weight:700">실제 적용 인정소득 ${korMan(v)}</span>` + recogTip()
     : '국민연금 또는 건강보험료 월 납부액을 넣으면 연소득이 자동 계산됩니다.' + recogTip();
+}
+// 증빙소득 3년치 → 인정 연소득 (은행업감독업무시행세칙 사전예고안 · 2027.1.25 시행 예정)
+//  20% 이하 증가·감소: 최근 1년 · 20% 초과: 2년 평균 · 30% 초과: 2년·3년 평균 중 작은 금액 · 판단할 소득이 비어 있으면 v = null
+function avgIncome(a, b, c) {
+  if (!a || !b) return { v: null, need: !a ? '최근 1년 소득' : '1년 전 소득' };
+  const up = (a - b) / b * 100, a2 = Math.floor((a + b) / 2);
+  if (a * 100 <= b * 120) return { v: a, up, by: '최근 1년' };
+  if (a * 100 <= b * 130) return { v: a2, up, a2, by: '2년 평균' };
+  if (!c) return { v: null, up, a2, need: '2년 전 소득' };
+  const a3 = Math.floor((a + b + c) / 3);
+  return { v: Math.min(a2, a3), up, a2, a3, by: a3 < a2 ? '3년 평균' : '2년 평균' };
+}
+const y3Active = who => { const o = INC_IN[who]; return o.on() && o.type() === '증빙소득' && $(o.y3 + 'On').checked; };
+const y3Of = who => avgIncome(...[1, 2, 3].map(i => num($(INC_IN[who].y3 + i).value)));
+// 서민·실수요자 판정은 평균이 아니라 실제 최근 1년 소득으로
+const lastIncome = who => (y3Active(who) && num($(INC_IN[who].y3 + 1).value)) || num($(INC_IN[who].el).value);
+function syncY3(who = 'me') {
+  const o = INC_IN[who], on = y3Active(who);
+  $(o.y3 + 'Box').hidden = !(o.on() && o.type() === '증빙소득');
+  $(o.y3 + 'Body').hidden = !on;
+  if (!on) return;
+  const r = y3Of(who), el = $(o.el), up = r.up === undefined ? '' : r.up > 0 ? `<b>${(Math.floor(r.up * 10 + 1e-9) / 10).toFixed(1)}%</b> 증가` : r.up < 0 ? '감소' : '변동 없음';
+  el.readOnly = true;
+  el.closest('.inp').classList.add('auto');
+  el.value = r.v === null ? '' : String(r.v);
+  formatMoney(el);
+  $(o.y3 + 'Calc').innerHTML = (r.v === null
+    ? `${up ? `최근 소득 ${up} (30% 초과) → ` : ''}<b style="color:var(--bad)">${r.need}을 넣어야 계산됩니다.</b>`
+    : `최근 소득 ${up}` + (r.a2 ? `<br>2년 평균 <b>${korMan(r.a2)}</b>` : '') + (r.a3 ? ` · 3년 평균 <b>${korMan(r.a3)}</b>` : '')
+      + `<br><span style="color:var(--brand-ink);font-weight:700">인정 연소득 ${korMan(r.v)} (${r.by})</span>`)
+    + '<br><small style="color:var(--muted);font-size:11.5px">※ 20% 초과 증가: 2년 평균 · 30% 초과: 2년·3년 평균 중 작은 금액 · 그 밖에는 최근 1년<br>※ 사전예고안이라 바뀔 수 있고, 2027.1.24까지 대출 신청 접수·매매계약(계약금 납부) 등을 마쳤으면 종전 기준입니다. 소득 이력이 짧으면 체크를 풀고 은행이 인정한 금액을 직접 넣으세요.</small>';
 }
 function renderIncomeSum() {
   const on = $('#spouseOn').checked, box = $('#incSum');
@@ -1824,6 +1883,7 @@ function incomeText(useFuture) {
   const f = useFuture ? futureCalc() : null, ex = [];
   if (f && f.me.apply) ex.push(`본인 장래소득 +${f.me.rate.toFixed(1)}%`);
   if (f && f.sp && f.sp.apply) ex.push(`배우자 장래소득 +${f.sp.rate.toFixed(1)}%`);
+  [['me', '본인'], ['sp', '배우자']].forEach(([w, n]) => { const y = y3Active(w) && !(w === 'sp' && incTypes().blocked) ? y3Of(w) : null; if (y && y.v !== null) ex.push(`${n} ${y.by}`); });
   const r = f ? incomeRule(f.me.apply ? f.me.fut : f.me.base, f.sp ? (f.sp.apply ? f.sp.fut : f.sp.base) : 0)
     : incomeRule(num($('#income').value), spouseInc());
   if (r.blocked) ex.push('인정소득 포함 · 배우자 합산 불가');
@@ -1891,7 +1951,7 @@ function renderMort() {
   const LTV  = price ? (L + ten.cut) / price * 100 : NaN;   // 선순위 보증금 포함
   const dtiLim = S.dti[region];
   // 서민·실수요자: 무주택(상담자 확인) · 주택가격 ≤ 8억 · 부부합산 소득 ≤ 9천만원 → 규제지역 LTV 60%
-  const smOn = $('#seomin').checked, coupleInc = num($('#income').value) + spouseInc();
+  const smOn = $('#seomin').checked, coupleInc = lastIncome('me') + ($('#spouseOn').checked ? lastIncome('sp') : 0);
   const smFail = [];
   if (price > S.seomin.price) smFail.push(`주택가격 ${korMan(price)} (기준 ${korMan(S.seomin.price)} 이하)`);
   if (coupleInc > S.seomin.income) smFail.push(`부부합산 소득 ${korMan(coupleInc)} (기준 ${korMan(S.seomin.income)} 이하)`);
@@ -2322,6 +2382,7 @@ function recalc() {
   $('#spBirthBox').hidden = !($('#spouseOn').checked && $('input[name=spType]:checked').value === '증빙소득');
   syncCardIncome(); syncCardIncome('sp');
   syncRecogIncome(); syncRecogIncome('sp');
+  syncY3(); syncY3('sp');
   renderFuture(futureCalc());
   renderIncomeSum();
   $('#results').innerHTML = tab === 'mort' ? renderMort() : tab === 'equity' ? renderEquity() : renderJeonse();
@@ -2391,6 +2452,11 @@ $('#loans').addEventListener('click', e => {
   const d = e.target.closest('[data-del]');
   if (d) { loans.splice(+d.dataset.del, 1); renderLoans(); }
 });
+// 3년치 소득: 켜면 이미 넣은 연소득을 최근 1년 칸으로, 끄면 최근 1년 소득을 연소득 칸으로 되돌림
+['me', 'sp'].forEach(who => { const o = INC_IN[who]; $(o.y3 + 'On').oninput = e => {   // change 는 재계산(input) 뒤에 와서 값이 먼저 지워짐
+  const y1 = $(o.y3 + 1), el = $(o.el), [from, to] = e.target.checked ? [el, y1] : [y1, el];
+  if (num(from.value)) { to.value = from.value; formatMoney(to); }
+}; });
 $('#addLoan').onclick = () => { loans.push(newLoan()); renderLoans(); };
 // 장래 예상소득: 체크하면 펼침 (본인·배우자 반영은 각각 고름), 끄면 반영도 끔
 $('#futUse').onchange = e => {
@@ -2437,6 +2503,7 @@ $('#btnReset').onclick = () => {
   }
   clearTimeout(resetArm); resetArm = 0; b.textContent = '초기화'; b.classList.remove('armed');
   $('#futUse').checked = false; futTblOpen = true;
+  ['#y3', '#spY3'].forEach(p => { $(p + 'On').checked = false; [1, 2, 3].forEach(i => { $(p + i).value = ''; formatMoney($(p + i)); }); });
   ['#npsPay', '#nhisPay', '#spNpsPay', '#spNhisPay'].forEach(s => { $(s).value = ''; formatWon($(s)); });
   ['#ePrice', '#eSenior', '#eAmt', '#eDeposit', '#eNextDep', '#eSrcIn', '#eSrcLoan', '#eOther', '#eRefiBal', '#mTen', '#eTen'].forEach(s => { $(s).value = ''; formatMoney($(s)); });
   $('#mTenOn').checked = false; $('#eTenOn').checked = false; $('#mTenArea').value = ''; $('#eTenArea').value = '';

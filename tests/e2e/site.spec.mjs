@@ -164,3 +164,54 @@ for (const [day, nps, card] of [['2026-12-31T23:00:00+09:00', 9.5, 40.9], ['2027
     expect(await page.evaluate(() => [S.inc.npsRate, S.inc.cardRate])).toEqual([nps, card]);
   });
 }
+
+test('3년치 소득 자동 계산: 20%·30% 경계 · 빈칸 · 배우자 · 되돌리기 · 초기화', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('index.html');
+  await closeDialogs(page);
+  await page.fill('#income', '6500');
+  await page.check('#y3On');
+  await expect(page.locator('#y31')).toHaveValue('6,500');
+  const inc = page.locator('#income');
+  for (const [a, b, c, want] of [
+    ['6500', '4500', '4000', '5,000'],   // 44% → 3년 평균이 작음
+    ['6500', '4500', '6000', '5,500'],   // 44% → 2년 평균이 작음
+    ['6500', '4500', '', ''],            // 30% 초과인데 2년 전 소득 없음
+    ['6000', '5000', '', '6,000'],       // 정확히 20%
+    ['6001', '5000', '', '5,500'],       // 20% 초과
+    ['6500', '5000', '1000', '5,750'],   // 정확히 30%
+    ['6501', '5000', '1000', '4,167'],   // 30% 초과
+    ['3000', '5000', '5000', '3,000'],   // 감소
+    ['6500', '', '', ''],
+  ]) {
+    await page.fill('#y31', a); await page.fill('#y32', b); await page.fill('#y33', c);
+    await expect(inc, `${a}/${b}/${c}`).toHaveValue(want);
+  }
+  await expect(page.locator('#y3Calc')).toContainText('1년 전 소득을 넣어야');
+  await page.fill('#y32', '4500'); await page.fill('#y33', '4000');
+  await page.check('#spouseOn'); await page.check('#spY3On');
+  await page.fill('#spY31', '4000'); await page.fill('#spY32', '4000');
+  await expect(page.locator('#incSum strong')).toHaveText('9,000만원');
+  await page.fill('#mPrice', '80000'); await page.fill('#mAmt', '20000'); await page.fill('#mRate', '4');
+  await expect(page.locator('#results')).toContainText('본인 3년 평균');
+  expect(await page.evaluate(() => lastIncome('me') + lastIncome('sp'))).toBe(10500);   // 서민 판정은 실제 최근 소득
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  // 다른 페이지에 갔다 와도 유지
+  await page.reload();
+  await expect(inc).toHaveValue('5,000');
+  await expect(page.locator('#y33')).toHaveValue('4,000');
+  // 소득 유형을 바꾸면 숨김 → 체크를 풀면 최근 1년 소득으로 되돌아가고 직접 입력 가능
+  await page.check('input[name=incType][value=신고소득]', { force: true });
+  await expect(page.locator('#y3Box')).toBeHidden();
+  await page.check('input[name=incType][value=증빙소득]', { force: true });
+  await expect(inc).toHaveValue('5,000');
+  await page.uncheck('#y3On');
+  await expect(inc).toHaveValue('6,500');
+  await expect(inc).toBeEditable();
+  await page.check('#y3On');
+  await closeDialogs(page);
+  await page.click('#btnReset'); await page.click('#btnReset');
+  await expect(page.locator('#y3On')).not.toBeChecked();
+  await expect(page.locator('#y31')).toHaveValue('');
+  await expect(inc).toHaveValue('');
+});
