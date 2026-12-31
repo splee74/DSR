@@ -215,3 +215,62 @@ test('3년치 소득 자동 계산: 20%·30% 경계 · 빈칸 · 배우자 · �
   await expect(page.locator('#y31')).toHaveValue('');
   await expect(inc).toHaveValue('');
 });
+
+test('소득 이력이 짧은 경우: 2~3년 · 1~2년 환산 · 1년 미만 차감', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('index.html');
+  await closeDialogs(page);
+  const inc = page.locator('#income'), calc = page.locator('#y3Calc');
+  const hist = v => page.check(`input[name=y3H][value="${v}"]`, { force: true });
+  await page.check('#y3On');
+  await page.fill('#y31', '6500'); await page.fill('#y32', '4500');
+  await expect(calc).toContainText('소득 이력에서');
+  // 2~3년: 30% 초과도 2년 평균(예상), 30% 이하는 정해진 기준이라 예상 표시 없음
+  await hist(2);
+  await expect(page.locator('#y33')).toBeHidden();
+  await expect(inc).toHaveValue('5,500');
+  await expect(calc).toContainText('은행 확인 필요');
+  await page.fill('#y32', '5000');
+  await expect(inc).toHaveValue('5,750');
+  await expect(calc).not.toContainText('은행 확인 필요');
+  // 1~2년: 1년 전 소득을 환산해 비교
+  await hist(1);
+  await page.fill('#y31', '4200'); await page.fill('#y32', '2000');
+  await expect(inc).toHaveValue('');
+  await expect(calc).toContainText('근무 개월수를 넣어야');
+  await page.selectOption('#y3M', '6');
+  await expect(inc).toHaveValue('4,200');
+  await expect(calc).toContainText('5.0%');
+  await page.fill('#y31', '4800');           // 정확히 20%
+  await expect(inc).toHaveValue('4,800');
+  await page.fill('#y31', '6000');           // 50% → 환산한 4,000 과 평균
+  await expect(inc).toHaveValue('5,000');
+  await page.fill('#mPrice', '80000'); await page.fill('#mAmt', '20000'); await page.fill('#mRate', '4');
+  await expect(page.locator('#results')).toContainText('본인 2년 평균(예상 · 은행 확인 필요)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  // 1년 미만: 환산 후 10% 차감, 체크하면 차감 안 함
+  await hist(0);
+  await expect(page.locator('#y32')).toBeHidden();
+  await page.fill('#y31', '2000'); await page.selectOption('#y3M', '4');
+  await expect(inc).toHaveValue('5,400');
+  expect(await page.evaluate(() => lastIncome('me'))).toBe(6000);
+  await page.check('#y3Keep');
+  await expect(inc).toHaveValue('6,000');
+  await page.reload();
+  await expect(inc).toHaveValue('6,000');
+  await expect(page.locator('#y3M')).toHaveValue('4');
+  // 껐다 켜도 받은 합계가 환산 금액으로 바뀌지 않음
+  await page.uncheck('#y3On');
+  await expect(inc).toHaveValue('6,000');
+  await page.check('#y3On');
+  await expect(page.locator('#y31')).toHaveValue('2,000');
+  // 배우자도 같은 방식
+  await page.check('#spouseOn'); await page.check('#spY3On');
+  await page.check('input[name=spY3H][value="0"]', { force: true });
+  await page.fill('#spY31', '1500'); await page.selectOption('#spY3M', '6');
+  await expect(page.locator('#spouse')).toHaveValue('2,700');
+  await closeDialogs(page);
+  await page.click('#btnReset'); await page.click('#btnReset');
+  await expect(page.locator('input[name=y3H][value="3"]')).toBeChecked();
+  await expect(page.locator('#y3M')).toHaveValue('');
+});
