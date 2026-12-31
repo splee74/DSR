@@ -119,3 +119,19 @@ test('소득 연환산: 월급 × 12 + 상여 · 받은 급여 합계 ÷ 개월 
   await page.click('.step button[data-d="1"]');
   await expect(page.locator('#heroV')).toHaveText('30,000,000원');      // 4개월
 });
+
+test('주택가격 단위 경고 · 하단 최대 가능금액 1금융 기준 표시', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('index.html');
+  await closeDialogs(page);
+  await page.fill('#income', '8000');
+  await page.fill('#mAmt', '45000');
+  await page.fill('#mPrice', '1170');
+  await expect(page.locator('#mPriceWarn')).toBeVisible();
+  await expect(page.locator('#mPriceWarn')).toContainText('1,170만원');
+  await page.fill('#mPrice', '117000');
+  await expect(page.locator('#mPriceWarn')).toBeHidden();
+  await expect(page.locator('#mbMK')).toHaveText('최대 가능금액 (1금융 40%)');
+  const over = await page.evaluate(() => { const m = document.querySelector('.mbar-in'); return m.scrollWidth - m.clientWidth; });
+  expect(over).toBeLessThanOrEqual(0);
+});
